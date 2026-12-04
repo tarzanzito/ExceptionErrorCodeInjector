@@ -20,12 +20,16 @@ using System.Xml.Serialization;
 //2.É um retorno rápido de 2 ou 3 valores entre métodos privados? ➔ (Tipo1, Tipo2) (ValueTuple). Zero trabalho, zero lixo na memória.
 //3. É um pacote pequeno (até 3 ou 4 campos) usado muitas vezes dentro de loops ou fluxos internos? ➔ readonly record struct (como o teu SourceData).
 
+//ArgumentNullException.ThrowIfNull("regexPattern");  //esta forma de lançar exception leva a grande reformulação
+
 namespace UpdateSourceCodeExceptions
 {
   
 
     internal class Program
     {
+        //ArgumentException.ThrowIfNullOrWhiteSpace(regexPattern);  //poderá ter de reformular todo o codigo
+
         //MSBuild Properties) or Build Macros
         //$(Configuration) Configuração ativa da compilação.Debug ou Release
         //$(Platform) Plataforma alvo definida.AnyCPU, x86 ou x64
@@ -51,6 +55,8 @@ namespace UpdateSourceCodeExceptions
         private const string CharsDomainEven = "0123456789"; //0
         private const string CharsDomainOdd = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; //?
         private const string DefultCodeFormat = "[ERR-?????] "; // "?" is variable char
+        //private const string DefultCodePattern = "@\"^\\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\\] $\";"; // "?" is variable char
+        private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $"; // "?" is variable char
 
         //parameters
         //private static string _projectDir = string.Empty;
@@ -58,9 +64,17 @@ namespace UpdateSourceCodeExceptions
 
         //private static StringBuilder? _stringBuilder;
         //private static Encoding _originalEncoding = Encoding.UTF8;
-
+        private static ErrorCodeRegexHelper? _errorCodeRegexHelper;
         public static int Main(string[] args)
         {
+            _errorCodeRegexHelper = new ErrorCodeRegexHelper(DefultCodePattern);
+            string ress = _errorCodeRegexHelper.Generate();
+
+
+            //string ress2 = ErrorCodeRegexHelper..GenerateFromRegex(DefultCodePattern);
+
+
+
             if (args.Length == 0 || args.Length > 2)
             {
                 Console.WriteLine("Error: Parameters needed: $(ProjectDir), option codeFormat.");
