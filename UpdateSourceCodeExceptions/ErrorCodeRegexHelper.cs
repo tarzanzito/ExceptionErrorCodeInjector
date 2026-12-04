@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace UpdateSourceCodeExceptions
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Text;
-    using System.Text.RegularExpressions;
+    //Function via IA and minimal updates...
 
     internal class ErrorCodeRegexHelper 
     {
@@ -21,47 +19,44 @@ namespace UpdateSourceCodeExceptions
         public ErrorCodeRegexHelper(string regexPattern)
         {
             if (regexPattern == null)
-            {
                 throw new ArgumentNullException(nameof(regexPattern));
-            }
 
-            this.Pattern = regexPattern;
-            this._cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
-            this._regex = new Regex(regexPattern, RegexOptions.Compiled);
-            this._random = new Random();
+            Pattern = regexPattern;
+
+            _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
+            _regex = new Regex(regexPattern, RegexOptions.Compiled);
+            _random = new Random();
         }
 
         public ErrorCodeRegexHelper(string regexPattern, Random random)
         {
             if (regexPattern == null)
-            {
                 throw new ArgumentNullException(nameof(regexPattern));
-            }
 
             if (random == null)
-            {
                 throw new ArgumentNullException(nameof(random));
-            }
 
-            this.Pattern = regexPattern;
-            this._cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
-            this._regex = new Regex(regexPattern, RegexOptions.Compiled);
-            this._random = random;
+            Pattern = regexPattern;
+            _random = random;
+
+            _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
+            _regex = new Regex(regexPattern, RegexOptions.Compiled);
         }
 
         public string Generate()
         {
-            StringBuilder result = new StringBuilder();
-            int index = 0;
+            StringBuilder result = new();
+            int inx = 0;
+            int len = _cleanPattern.Length;
 
-            while (index < this._cleanPattern.Length)
+            while ( inx < len)
             {
-                string charPool = this.ParseNextToken(ref index);
-                int count = this.ParseQuantifier(ref index);
+                string charPool = ParseNextToken(ref inx); //string !!
+                int count = ParseQuantifier(ref inx);
 
                 for (int c = 0; c < count; c++)
                 {
-                    int randomIndex = this._random.Next(charPool.Length);
+                    int randomIndex = _random.Next(charPool.Length);
                     result.Append(charPool[randomIndex]);
                 }
             }
@@ -72,36 +67,34 @@ namespace UpdateSourceCodeExceptions
         public bool IsValid(string input)
         {
             if (input == null)
-            {
                 return false;
-            }
 
-            return this._regex.IsMatch(input);
+            return _regex.IsMatch(input);
         }
 
 
         private string ParseNextToken(ref int index)
         {
-            char current = this._cleanPattern[index];
+            char current = _cleanPattern[index];
 
-            if (current == '\\' && index + 1 < this._cleanPattern.Length)
+            if (current == '\\' && index + 1 < _cleanPattern.Length)
             {
-                char escapedChar = this._cleanPattern[index + 1];
+                char escapedChar = _cleanPattern[index + 1];
                 index += 2;
                 return escapedChar.ToString();
             }
 
             if (current == '[')
             {
-                int endBracket = this._cleanPattern.IndexOf(']', index + 1);
+                int endBracket = _cleanPattern.IndexOf(']', index + 1);
                 if (endBracket == -1)
                 {
                     throw new FormatException("Unclosed '[' in regex pattern.");
                 }
 
-                string content = this._cleanPattern.Substring(index + 1, endBracket - index - 1);
+                string content = _cleanPattern.Substring(index + 1, endBracket - index - 1); // string!!
                 index = endBracket + 1;
-                return this.ExpandCharacterClass(content);
+                return ExpandCharacterClass(content);
             }
 
             index++;
@@ -137,23 +130,23 @@ namespace UpdateSourceCodeExceptions
 
         private int ParseQuantifier(ref int index)
         {
-            if (index >= this._cleanPattern.Length || this._cleanPattern[index] != '{')
+            if (index >= _cleanPattern.Length || _cleanPattern[index] != '{')
             {
                 return 1;
             }
 
-            int endBrace = this._cleanPattern.IndexOf('}', index + 1);
+            int endBrace = _cleanPattern.IndexOf('}', index + 1);
             if (endBrace == -1)
             {
                 throw new FormatException("Unclosed '{' in regex pattern.");
             }
 
-            string inside = this._cleanPattern.Substring(index + 1, endBrace - index - 1);
+            string inside = _cleanPattern.Substring(index + 1, endBrace - index - 1);
             index = endBrace + 1;
 
             if (inside.Contains(","))
             {
-                string[] parts = inside.Split(',');
+                string[] parts = inside.Split(','); //string
                 int min = int.Parse(parts[0]);
                 int max;
 
@@ -166,7 +159,7 @@ namespace UpdateSourceCodeExceptions
                     max = int.Parse(parts[1]);
                 }
 
-                return this._random.Next(min, max + 1);
+                return _random.Next(min, max + 1);
             }
 
             return int.Parse(inside);
