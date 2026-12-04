@@ -1,0 +1,328 @@
+
+## ADR: Acesso direto a *Fields* em métodos privados
+
+* **Estado:** Aceite
+* **Contexto:** Necessidade de partilhar dados da classe entre vários níveis de métodos privados (pai -> filho -> neto) sem degradar a legibilidade nem a manutenção.
+* **Decisão:** Utilizar os `fields` da instância diretamente nos métodos privados em vez de os passar como argumentos.
+* **Consequências:**
+  * **Positivas:** Assinaturas de métodos mais curtas, eliminação de *prop drilling* e facilidade de alteração futura sem quebrar cadeias de chamadas.
+  * **Mitigação de Riscos:** Utilização de `readonly` nos *fields* para impedir mutações acidentais de estado e uso de `private static` apenas para lógica puramente utilitária.
+
+
+
+
+read files by lines
+
+//using (var leitor = new StreamReader(sourceFile, Encoding.UTF8))
+//using (var escritor = new StreamWriter(sourceFile, false, Encoding.UTF8))
+//{
+//    string? linha;
+//    while ((linha = leitor.ReadLine()) != null)
+//    {
+//        // Exemplo de alteração
+//        if (linha.Contains("antigo"))
+//        {
+//            linha = linha.Replace("antigo", "novo");
+//        }
+
+//        escritor.WriteLine(linha);
+//    }
+//}
+
+
+public class AppException : Exception
+{
+    public string ErrorId { get; }
+
+    //Exception() Initializes a new instance of the Exception class.
+
+    //Exception(String) Initializes a new instance of the Exception class with a specified error message.
+
+    //Exception(String, Exception)
+
+    public AppException() : base()
+    { }
+
+    public AppException(string message) : base(message)
+    {
+    }
+
+    public AppException(string message, Exception? innerException)
+        : base(message, innerException)
+    {
+    }
+
+    /// //////////////////
+    
+    public AppException(bool genCode)
+    : base()
+    {
+    }
+    public AppException(string message, bool genCode)
+    : base(message)
+    {
+    }
+
+    public AppException(string message, Exception? innerException, bool genCode)
+        : base(message, innerException)
+    {
+    }
+
+}
+
+// Uso (cada throw tem o seu ID único de 5 chars):
+//throw new AppException("a9f3c", "Cliente não encontrado.");
+//throw new AppException("7b2e1", "Saldo insuficiente para a operação.");
+
+//class Program
+//{
+//    static void Main(string[] args)
+//    {
+//        if (args.Length == 0 || !Directory.Exists(args))
+//            return;
+
+//        var ficheiros = Directory.GetFiles(args, "*.cs", SearchOption.AllDirectories)
+//            .Where(f => !f.Contains(@"\bin\") && !f.Contains(@"\obj\") && !f.EndsWith(".Designer.cs"));
+
+//        var rewriter = new ExceptionIdRewriter();
+
+//        foreach (var ficheiro in ficheiros)
+//        {
+//            string codigoOriginal = File.ReadAllText(ficheiro, Encoding.UTF8);
+//            SyntaxTree tree = CSharpSyntaxTree.ParseText(codigoOriginal);
+
+//            // O Roslyn analisa a estrutura real do C# e reescreve apenas onde é seguro
+//            SyntaxNode novaRaiz = rewriter.Visit(tree.GetRoot());
+//            string codigoNovo = novaRaiz.ToFullString();
+
+//            if (codigoOriginal != codigoNovo)
+//            {
+//                File.WriteAllText(ficheiro, codigoNovo, Encoding.UTF8);
+//                Console.WriteLine($"ID injetado com segurança em: {Path.GetFileName(ficheiro)}");
+//            }
+//        }
+//    }
+//}
+
+//class ExceptionIdRewriter : CSharpSyntaxRewriter
+//{
+//    public override SyntaxNode VisitThrowStatement(ThrowStatementSyntax node)
+//    {
+//        // Verifica se é um "throw new ...Exception(...)"
+//        if (node.Expression is ObjectCreationExpressionSyntax creation &&
+//            creation.Type.ToString().EndsWith("Exception") &&
+//            creation.ArgumentList != null &&
+//            creation.ArgumentList.Arguments.Count > 0)
+//        {
+//            var primeiroArg = creation.ArgumentList.Arguments;
+
+//            // Caso 1: String normal -> throw new Exception("Erro...")
+//            if (primeiroArg.Expression is LiteralExpressionSyntax literal &&
+//                literal.IsKind(SyntaxKind.StringLiteralExpression))
+//            {
+//                string textoAtual = literal.Token.ValueText;
+
+//                if (!JaTemId(textoAtual))
+//                {
+//                    string novoTexto = $"[{GerarId()}] {textoAtual}";
+//                    var novoLiteral = SyntaxFactory.LiteralExpression(
+//                        SyntaxKind.StringLiteralExpression,
+//                        SyntaxFactory.Literal(novoTexto));
+
+//                    return node.ReplaceNode(literal, novoLiteral);
+//                }
+//            }
+//            // Caso 2: String interpolada -> throw new Exception($"Erro no id {id}")
+//            else if (primeiroArg.Expression is InterpolatedStringExpressionSyntax interpolada)
+//            {
+//                var primeiroConteudo = interpolada.Contents.FirstOrDefault();
+//                string textoInicial = (primeiroConteudo as InterpolatedStringTextSyntax)?.TextToken.ValueText ?? "";
+
+//                if (!JaTemId(textoInicial))
+//                {
+//                    // Cria o nó de texto "[A1B2C3] " e insere no início da interpolação
+//                    var tokenId = SyntaxFactory.Token(
+//                        SyntaxTriviaList.Empty,
+//                        SyntaxKind.InterpolatedStringTextToken,
+//                        $"[{GerarId()}] ",
+//                        $"[{GerarId()}] ",
+//                        SyntaxTriviaList.Empty);
+
+//                    var novoTextoNo = SyntaxFactory.InterpolatedStringText(tokenId);
+//                    var novaInterpolada = interpolada.WithContents(interpolada.Contents.Insert(0, novoTextoNo));
+
+//                    return node.ReplaceNode(interpolada, novaInterpolada);
+//                }
+//            }
+//        }
+
+//        return base.VisitThrowStatement(node);
+//    }
+
+
+
+
+
+====================================================================
+
+using System;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+
+class Program
+{
+    static void Main()
+    {
+        string filePath = "source.cs";
+        var code = new StringBuilder(File.ReadAllText(filePath, Encoding.UTF8));
+
+        int nextErrorId = 1; // Ou começa no último ID existente se quiseres continuar a numeração
+        int pos = 0;
+
+        while (pos < code.Length)
+        {
+            while (pos < code.Length && char.IsWhiteSpace(code[pos]))
+                pos++;
+
+            if (pos >= code.Length) break;
+
+            int end = GetNextUnitEnd(code, pos);
+            int length = (end - pos) + 1;
+            string statement = code.ToString(pos, length);
+
+            // 1. Guard clause: se não for um 'throw new ...Exception', salta fora
+            if (!IsThrowException(statement))
+            {
+                pos = end + 1;
+                continue;
+            }
+
+            // 2. Procura a posição exata do texto dentro da primeira string literal da exception
+            int msgContentIndex = FindMessageTextStart(code, pos, end);
+            if (msgContentIndex == -1)
+            {
+                pos = end + 1;
+                continue;
+            }
+
+            // 3. Verifica se já tem a regra "[ERR-"
+            if (HasErrorPrefix(code, msgContentIndex))
+            {
+                pos = end + 1;
+                continue;
+            }
+
+            // 4. Insere o ID único diretamente no StringBuilder
+            string tag = $"[ERR-{nextErrorId:D4}] "; // Ex: [ERR-0001] 
+            code.Insert(msgContentIndex, tag);
+            nextErrorId++;
+
+            // Ajusta o 'end' porque o StringBuilder cresceu 'tag.Length' caracteres
+            pos = end + tag.Length + 1;
+        }
+
+        File.WriteAllText(filePath, code.ToString(), Encoding.UTF8);
+        Console.WriteLine($"Concluído! Foram etiquetadas {nextErrorId - 1} exceptions.");
+    }
+
+    static bool IsThrowException(string statement)
+    {
+        // Apanha 'throw new Exception', 'throw new CustomException', 'throw new System.Exception', etc.
+        return Regex.IsMatch(statement, @"\bthrow\s+new\s+[\w\.]*Exception\b");
+    }
+
+    static int FindMessageTextStart(StringBuilder code, int start, int end)
+    {
+        // Encontra a abertura de parênteses do construtor da Exception
+        int openParen = -1;
+        for (int i = start; i <= end; i++)
+        {
+            if (code[i] == '(') { openParen = i; break; }
+        }
+
+        if (openParen == -1) return -1;
+
+        // Procura a primeira string literal ("...", $"...", @"...") dentro dos parênteses
+        for (int i = openParen + 1; i < end; i++)
+        {
+            if (code[i] == '"') return i + 1; // Retorna o índice logo após as aspas de abertura
+        }
+
+        return -1; // Ex: throw new Exception(); sem mensagem ou com variável
+    }
+
+    static bool HasErrorPrefix(StringBuilder code, int index)
+    {
+        const string prefix = "[ERR-";
+        if (index + prefix.Length > code.Length) return false;
+
+        for (int i = 0; i < prefix.Length; i++)
+        {
+            if (code[index + i] != prefix[i]) return false;
+        }
+
+        return true;
+    }
+
+    static int GetNextUnitEnd(StringBuilder code, int start)
+    {
+        int parens = 0;
+        bool inString = false;
+        bool inVerbatimString = false;
+        bool inChar = false;
+        bool inLineComment = false;
+        bool inBlockComment = false;
+
+        for (int i = start; i < code.Length; i++)
+        {
+            char c = code[i];
+            char next = (i + 1 < code.Length) ? code[i + 1] : '\0';
+
+            if (inLineComment)
+            {
+                if (c == '\n') return i;
+                continue;
+            }
+            if (inBlockComment)
+            {
+                if (c == '*' && next == '/') return i + 1;
+                continue;
+            }
+
+            if (inVerbatimString)
+            {
+                if (c == '"' && next == '"') { i++; continue; }
+                if (c == '"') inVerbatimString = false;
+                continue;
+            }
+            if (inString)
+            {
+                if (c == '\\') { i++; continue; }
+                if (c == '"') inString = false;
+                continue;
+            }
+            if (inChar)
+            {
+                if (c == '\\') { i++; continue; }
+                if (c == '\'') inChar = false;
+                continue;
+            }
+
+            if (c == '/' && next == '/') { inLineComment = true; i++; continue; }
+            if (c == '/' && next == '*') { inBlockComment = true; i++; continue; }
+            if (c == '@' && next == '"') { inVerbatimString = true; i++; continue; }
+            if (c == '"') { inString = true; continue; }
+            if (c == '\'') { inChar = true; continue; }
+
+            if (c == '(') { parens++; continue; }
+            if (c == ')') { parens--; continue; }
+
+            if (parens > 0) continue;
+
+            if (c == ';' || c == '{' || c == '}') return i;
+        }
+
+        return code.Length - 1;
+    }
+}
