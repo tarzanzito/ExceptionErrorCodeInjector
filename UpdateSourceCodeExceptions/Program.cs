@@ -55,8 +55,20 @@ namespace UpdateSourceCodeExceptions
         private const string CharsDomainEven = "0123456789"; //0
         private const string CharsDomainOdd = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; //?
         private const string DefultCodeFormat = "[ERR-?????] "; // "?" is variable char
-        //private const string DefultCodePattern = "@\"^\\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\\] $\";"; // "?" is variable char
-        private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $"; // "?" is variable char
+         //private const string DefultCodePattern = "@\"^\\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\\] $\";"; // "?" is variable char
+
+        //explanation:
+        //^     begin char
+        // \[   treats it only as a character (constant char)
+        //ERR-  constants caracters
+        //[     open roles
+        //[A-Z] calculate char in Large letters
+        //[0-9] calculate char in Digits
+        //repeat, repeat, repeat (total 5 chars)
+        //]     close roles
+        //      one space constant char
+        //$     end char
+        private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
 
         //parameters
         //private static string _projectDir = string.Empty;

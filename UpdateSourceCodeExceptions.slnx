@@ -1,3 +1,6 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Compite.txt" />
+  </Folder>
   <Project Path="UpdateSourceCodeExceptions/UpdateSourceCodeExceptions.csproj" />
 </Solution>

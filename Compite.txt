@@ -1,0 +1,54 @@
+dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
+
+# Compilar para desenvolvimento
+dotnet build
+
+# Preparar para produção numa pasta específica
+dotnet publish -c Release -o ./out
+
+O parâmetro -c (ou --configuration) define a configuração de compilação do projeto—mais comummente Debug ou Release.
+
+O que muda entre Debug e Release
+
+• -c Debug: Mantém informações de debug (símbolos como .pdb), desativa ou reduz otimizações do compilador para facilitar colocar breakpoints e inspecionar variáveis, e costuma ser o padrão no dotnet build.
+• -c Release: Ativa otimizações de compilação para melhor desempenho e gera menos informação de debug, sendo o habitual antes de testar performance ou publicar para produção.
+
+O parâmetro -r (ou --runtime) especifica o Runtime Identifier (RID)—ou seja, o sistema operativo e a arquitetura de destino para os quais queres compilar ou publicar a aplicação.
+
+Para que serve
+
+Por defeito, o .NET gera uma compilação portable (dependente da plataforma) que exige que o .NET Runtime correspondente esteja instalado na máquina de destino. Ao usar -r, indicas o alvo exato (ex.: Windows 64-bit, Linux 64-bit, macOS ARM), o que permite:
+• Gerar um executável nativo específico para esse sistema (como um .exe no Windows).
+• Incluir o próprio .NET Runtime junto da aplicação (self-contained), se quiseres correr a app numa máquina sem o .NET instalado.
+
+RIDs mais comuns
+
+• Windows: win-x64, win-arm64
+• Linux: linux-x64, linux-arm64, linux-musl-x64 (ex.: Alpine Linux)
+• macOS: osx-x64, osx-arm64 (Apple Silicon)
+
+
+A flag --self-contained (ou --sc) indica se a aplicação publicada deve incluir o .NET Runtime dentro da pasta de saída (true) ou se vai depender de um runtime já instalado na máquina de destino (false).
+
+O que muda na prática
+
+• --self-contained true:
+	• Copia os ficheiros do .NET Runtime para junto da tua app.
+	• Funciona em máquinas que não têm o .NET instalado (ou que têm uma versão diferente).
+	• A pasta de publicação fica bem maior (dezenas de MB a mais de 100 MB, dependendo do tipo de app e de trimming).
+	• Exige especificar o sistema operativo/arquitetura com -r (ex.: -r win-x64 ou -r linux-x64).
+• --self-contained false (framework-dependent):
+	• Não inclui o runtime; a máquina de destino precisa de ter o .NET Runtime compatível instalado.
+	• A pasta de publicação fica muito mais leve e as atualizações do runtime podem ser feitas a nível do sistema/servidor sem republicar a app.
+	• Pode ser portable (sem -r) ou direcionada a um RID específico (com -r).
+
+
+
+A propriedade -p:PublishSingleFile=true empacota a aplicação e as respetivas dependências num único executável na pasta de publicação, em vez de espalhar dezenas de .dll e ficheiros soltos.
+
+Como funciona e detalhes importantes
+
+• Exige um RID (-r): Tens de indicar o sistema operativo e arquitetura de destino (ex.: -r win-x64 ou -r linux-x64).
+• Com --self-contained true: Empacota a app, dependências e o .NET Runtime num único executável (maior, mas não precisa do .NET instalado na máquina destino).
+• Com --self-contained false: Empacota a app e dependências num único executável, mas continua a exigir o .NET Runtime compatível instalado no destino (ficheiro bem mais pequeno).
+• Nem tudo vai para dentro do executável: Alguns ficheiros, como certas bibliotecas nativas ou ficheiros de configuração (appsettings.json), podem continuar a ficar fora ou ser extraídos para uma pasta temporária na primeira execução.
