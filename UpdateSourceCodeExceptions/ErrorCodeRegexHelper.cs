@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -19,6 +20,7 @@ namespace UpdateSourceCodeExceptions
     // \S       Tudo exceto espaços em branco                     [^ \t\r\n]
     //----------------------------------------------------------------------------
     //
+    
     internal sealed class ErrorCodeRegexHelper
     {
         private const string Digits = "0123456789";
@@ -38,13 +40,12 @@ namespace UpdateSourceCodeExceptions
 
         public ErrorCodeRegexHelper(string regexPattern)
         {
-            //regexPattern = @"^[A-Z]{3}-\d{4}$";
             if (string.IsNullOrEmpty(regexPattern))
                 throw new ArgumentException("Paramter: 'regexPattern' is null or empty.");
 
          
             Pattern = regexPattern;
-            _regex = new Regex(regexPattern, RegexOptions.Compiled); //can throw !!
+            _regex = new Regex(regexPattern, RegexOptions.Compiled); //can throw exceptions !
 
             string cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
 
@@ -112,7 +113,6 @@ namespace UpdateSourceCodeExceptions
             }
         }
 
-       
         private static ParseNextTokenResult ParseNextToken(string cleanPattern, int index)
         {
             string stringPool;
