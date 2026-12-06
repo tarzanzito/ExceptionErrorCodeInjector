@@ -8,6 +8,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Serialization;
 
+//Programming without a "functional paradigm" (and *prop drilling* / "intermediary" components).
+//Architectural decision: Accessing fields *versus* passing parameters in private methods.
+//
 //Decisão de Arquitetura: Acesso a Fields vs. Passagem de Parâmetros em Métodos Privados
 //Optou-se por aceder diretamente aos fields da classe nos métodos privados em vez de passar os dados por parâmetro.
 //• Manutenibilidade: Evita o repasse desnecessário de parâmetros em cadeia (prop drilling / Middle Man) entre métodos pai, filho e neto que apenas transportam dados sem os usar.
