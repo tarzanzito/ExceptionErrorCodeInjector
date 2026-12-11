@@ -5,7 +5,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-//Programming without a "functional paradigm" (and *prop drilling* / "intermediary" components).
+//Programming without a "functional paradigm" (and 'prop drilling' / "intermediary" parameters).
 //Architectural decision: Accessing fields *versus* passing parameters in private methods.
 //
 namespace UpdateSourceCodeExceptions
@@ -24,7 +24,7 @@ namespace UpdateSourceCodeExceptions
     //----------------------------------------------------------------------------
     //
     
-    internal sealed class ErrorCodeRegexHelper
+    internal sealed class ErrorCodeRegexHelper : IErrorCodeHelper
     {
         #region Constants
 
@@ -60,7 +60,6 @@ namespace UpdateSourceCodeExceptions
         {
             if (string.IsNullOrEmpty(regexPattern))
                 throw new ArgumentException("Paramter: 'regexPattern' is null or empty.");
-
          
             Pattern = regexPattern;
             _regex = new Regex(regexPattern, RegexOptions.Compiled); //can throw exceptions !
@@ -104,6 +103,23 @@ namespace UpdateSourceCodeExceptions
                 return false;
 
             return _regex.IsMatch(input);
+        }
+
+
+        public static bool IsValidRegex(string pattern)
+        {
+            if (string.IsNullOrEmpty(pattern))
+                return false;
+
+            try
+            {
+                _ = new Regex(pattern);
+                return true;
+            }
+            catch(Exception)
+            {
+                return false;
+            }
         }
 
         #endregion
@@ -172,10 +188,10 @@ namespace UpdateSourceCodeExceptions
                 if (endBracket == -1)
                     throw new FormatException("Unclosed '[' in regex pattern.");
 
-                string content = _cleanPattern.Substring(index + 1, endBracket - index - 1);
+                string charClass = _cleanPattern.Substring(index + 1, endBracket - index - 1);
                 index = endBracket + 1;
 
-                stringPool = ExpandCharacterClass(content);
+                stringPool = ExpandCharacterClass(charClass);
 
                 return new ParseNextTokenResult(stringPool, index);
             }
@@ -208,26 +224,27 @@ namespace UpdateSourceCodeExceptions
 
         #region Private Static Methos
 
-        private static string ExpandCharacterClass(string content)
+        private static string ExpandCharacterClass(string charClass)
         {
             HashSet<char> chars = new();
 
-            for (int j = 0; j < content.Length; j++)
+            for (int j = 0; j < charClass.Length; j++)
             {
-                if (j + 2 < content.Length && content[j + 1] == '-')
+                if (j + 2 < charClass.Length && charClass[j + 1] == '-')
                 {
-                    char start = content[j];
-                    char end = content[j + 2];
+                    char start = charClass[j];
+                    char end = charClass[j + 2];
+
+                    if (start > end)
+                        throw new ArgumentException($"Invalid range in character class: '{start}-{end}'.");
+
                     for (char ch = start; ch <= end; ch++)
-                    {
                         chars.Add(ch);
-                    }
+
                     j += 2;
                 }
                 else
-                {
-                    chars.Add(content[j]);
-                }
+                    chars.Add(charClass[j]);
             }
 
             return string.Concat(chars);

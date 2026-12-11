@@ -4,7 +4,7 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    internal readonly record struct SourceData(string FileName, StringBuilder StringBuilder, Encoding Encoding);
+    internal readonly record struct SourceData(string FileName, Encoding Encoding, StringBuilder StringBuilder);
 
     //Like
 
@@ -17,7 +17,7 @@ namespace UpdateSourceCodeExceptions
     //    public Encoding Encoding { get; }
     //    //public Encoding Encoding { get; init; }  //init é ignorado numa struct se nao for readonly!!
     //
-    //    public SourceData(string fileName, StringBuilder stringBuilder, Encoding encoding)
+    //    public SourceData(string fileName, Encoding encoding, StringBuilder stringBuilder)
     //    {
     //        FileName = fileName;
     //        StringBuilder = stringBuilder;
