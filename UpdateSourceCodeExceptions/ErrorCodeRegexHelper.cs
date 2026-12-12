@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Buffers;
 using System.Collections.Generic;
-using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -10,7 +8,7 @@ using System.Text.RegularExpressions;
 //
 namespace UpdateSourceCodeExceptions
 {
-    //Function via IA with updates...
+    //Function requested via IA with personal updates...
     //" = new Random()" tambem parece ser muito mau por causa da concurencia. Então usar " = Random.Shared"
 
     //----------------------------------------------------------------------------
@@ -73,6 +71,8 @@ namespace UpdateSourceCodeExceptions
 
         #region Public Methods
 
+        //NOTE-001 " = new Random()" It seems like a very bad idea, given the competition.
+        //         So, use " = Random.Shared" instead.
         public string Generate()
         {
             StringBuilder stringBuilder = new();
@@ -81,7 +81,7 @@ namespace UpdateSourceCodeExceptions
             {
                 int count = token.MinCount == token.MaxCount
                     ? token.MinCount
-                    : Random.Shared.Next(token.MinCount, token.MaxCount + 1);
+                    : Random.Shared.Next(token.MinCount, token.MaxCount + 1); //NOTE-001
 
                 string pool = token.Pool;
 
@@ -90,7 +90,7 @@ namespace UpdateSourceCodeExceptions
                 else
                 {
                     for (int c = 0; c < count; c++)
-                        stringBuilder.Append(pool[Random.Shared.Next(pool.Length)]);
+                        stringBuilder.Append(pool[Random.Shared.Next(pool.Length)]); //NOTE-001
                 }
             }
 

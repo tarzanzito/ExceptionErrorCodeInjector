@@ -4,8 +4,7 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-   // private readonly record struct SourceResultStatistics(string SourceFile, List<string> CodeAdded, int MaxCount);
-    internal struct SourceStatisticsResult
+    internal sealed class SourceStatisticsResult
     {
         public string SourceFile { get; init; } = string.Empty;
         public List<string> CodeAdded { get; } = new();

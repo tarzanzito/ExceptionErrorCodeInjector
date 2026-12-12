@@ -81,28 +81,29 @@ namespace UpdateSourceCodeExceptions
             int pos = 0;
             int len = _stringBuilder.Length;
 
-            // Get statement by statment
+            // cycle for each C Sharp declaration found
             while (pos < len)
             {
-                /// 1. Salta espaços e linhas em branco antes da próxima instrução
+                /// 1. jump spaces and blank lines before the next instruction
                 while (pos < len && char.IsWhiteSpace(_stringBuilder[pos]))
-                    
                     pos++;
 
                 if (pos >= len)
                     break;
 
-                // 2. Pede à função o índice final (inclusivo, onde está o ';', '{' ou '}')
+                // 2. Ask the function for the end index (inclusive, where the ';', '{', or '}' is located)
                 int end = GetNextUnitEndV2(_stringBuilder, pos);
                 int length = (end - pos);
 
-                // 3. Chama o teu parser (passa end + 1 porque o teu método usa fim exclusivo)
-                string statementBefore = _stringBuilder.ToString(pos, length); ///test
-                Console.Write($"{statementBefore}");
+                // 3. Call your parser (pass `end + 1` because your method uses an exclusive end)
+                //string statementBefore = _stringBuilder.ToString(pos, length); ///test confirm
+                //Console.Write($"{statementBefore}");
+
                 //if (statementBefore.Contains("throw"))
                 //{
                 //    Console.WriteLine($"{statementBefore}");
                 //}
+
                 StatementPosition statementPosition = new( pos, end);
                 ExceptionMessagePosition res = SearchThrowNewMessagePosition(statementPosition);
 
@@ -111,11 +112,19 @@ namespace UpdateSourceCodeExceptions
 
                 if (res.Found)
                 {
-                    string errCode = "[ERR-A1B2C] ";
+                    //string errCode = "[ERR-A1B2C] ";
+                    string errCode = _errorCodeHelper.Generate();
 
                     message = GetExceptionMessage(res);
-                    
+
+                    string statement = _stringBuilder.ToString(statementPosition.StartStatement, statementPosition.EndStatement - statementPosition.StartStatement);
                     int ttt = res.StartMessage == -1 ? res.AfterOpenParen : res.StartMessage;
+
+                    //TODO: saber se message tem '"'
+                    //Se sim insert 'errCode' após '"'
+                    //se não adiciona '"' antes e depois de errCode
+                    //
+                    //caso: new(function()) ou new( "aa" + function()) ou new( function() + "aa" )
 
                     charsInserted = InsertErrorCode(_stringBuilder, ttt, errCode);
                     //string statement = sourceData.StringBuilder.ToString(pos, length);
@@ -145,8 +154,7 @@ namespace UpdateSourceCodeExceptions
             return sourceResultStatistics;
         }
 
-
-        //#region Complex
+        #region Complex IA based
 
         private ExceptionMessagePosition SearchThrowNewMessagePosition(StatementPosition statementPosition)
         {
@@ -198,7 +206,6 @@ namespace UpdateSourceCodeExceptions
             offset += throwIdx + 6;
 
             ///////////////////////////////////////////////////////
-
 
             // 3. Trim left spaces before "new" - - advance to not WhiteSpace
             int spacesBeforeNew = 0;
@@ -314,8 +321,7 @@ namespace UpdateSourceCodeExceptions
             //}
 
         }
-
-
+        
         private string? GetExceptionMessage(ExceptionMessagePosition exceptionMessagePosition)
         {
             if (!exceptionMessagePosition.Found)
@@ -324,7 +330,7 @@ namespace UpdateSourceCodeExceptions
             string? message = null;
             if (exceptionMessagePosition.StartMessage != -1)
             {
-                // CASO 1: Tem string literal ("content" ou "")
+                // CASE 1: Has a string literal ("content" or "")
                 int msgLength = exceptionMessagePosition.EndMessage - exceptionMessagePosition.StartMessage + 1; // + 1?!?!
                 message = msgLength > 0
                     ? _stringBuilder.ToString(exceptionMessagePosition.StartMessage, msgLength)
@@ -332,19 +338,22 @@ namespace UpdateSourceCodeExceptions
             }
             else
             {
-                // CASO 2 e 3: Não tem aspas (pode ser throw new() vazio ou throw new(Function()))
+                // CASE 2 e 3: There are no quotation marks (it could be an empty `throw new()` or `throw new(Function())`)
                 int innerLength = exceptionMessagePosition.BeforeCloseParen - exceptionMessagePosition.AfterOpenParen;
                 message = innerLength > 0
                     ? _stringBuilder.ToString(exceptionMessagePosition.AfterOpenParen, innerLength).Trim()
                     : string.Empty;
             }
+
             //no caso de  () AfterOpenParen == BoforeCloseParen, StartMessage = -1 , 
             return message;
         }
 
 
-        //Aqui está a GetNextUnitEnd reescrita totalmente em guard clauses(if + continue / return),
-        //sem um único else à vista.Fica muito mais limpa, linear e fácil de ler de cima para baixo:
+        //Find the End of next C Sharp statement
+        //--------------------------------------
+        //Here is GetNextUnitEnd, completely rewritten using guard clauses (if + continue / return),
+        //without a single 'else' in sight. It is much cleaner, linear, and easier to read from top to bottom:
         static int GetNextUnitEndV2(StringBuilder code, int start)
         {
             int parens = 0;
@@ -478,68 +487,7 @@ namespace UpdateSourceCodeExceptions
             return code.Length;
         }
 
-
-        /// ///////////////////////////////////////////////////
-
-        //public static string GenerateCodeFromMaskRegEx()
-        //{
-        //    //        private const string UppercaseLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        //    //private const string LowercaseLetters = "abcdefghijklmnopqrstuvwxyz";
-        //    //private const string AllLetters = UppercaseLetters + LowercaseLetters;
-        //    //private const string Digits = "0123456789";
-        //    //private const string Alphanumeric = AllLetters + Digits;
-
-        //    const string letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        //    const string numeros = "0123456789";
-
-        //    // No .NET 6 ou superior, podes usar Random.Shared diretamente
-        //    char c1 = letras[Random.Shared.Next(letras.Length)];
-        //    char c2 = numeros[Random.Shared.Next(numeros.Length)];
-        //    char c3 = letras[Random.Shared.Next(letras.Length)];
-        //    char c4 = numeros[Random.Shared.Next(numeros.Length)];
-        //    char c5 = letras[Random.Shared.Next(letras.Length)];
-
-        //    return "";
-        //    //return $"[ERR-{c1}{c2}{c3}{c4}{c5}] ";
-        //}
-
-        //private static bool HasValidCodeFormat(ParametersData parametersData, string text)
-        //{
-        //    if (text.Length < parametersData.CodePattern.Length)
-        //        return false;
-
-        //    int len = text.Length;
-
-        //    for (int i = 0; i < len; i++)
-        //    {
-        //        char ccf = parametersData.CodePattern[i];
-        //        char ctx = text[i];
-
-        //        if (parametersData.CodePattern[i] != '?' && text[i] != parametersData.CodePattern[i])
-        //            return false;
-        //    }
-
-        //    return true;
-        //}
-
-        private static bool ValidCodeFormatRegEx(ParametersData parametersData, string text)
-        {
-            if (text.Length < parametersData.CodePattern.Length)
-                return false;
-
-            //5 de comprimento, cada um pode ser letras ou numeros e espaço no fim
-            // @"^\[ERR-[a-zA-Z0-9]{5}\] $";
-
-            //5 de comprimento, cada um pode ser letras grandes ou numeros e espaço no fim
-            // @"^\[ERR-[A-Z0-9]{5}\] $";
-
-            //5 de comprimento, 1 letra grande, 2 numero, 3 letra grande, 4, numero, 5 letra grande e espaço no fim
-            // @"^\[ERR-[A-Z][0-9][-zA-Z][0-9][a-zA-Z]\] $";
-
-            //bool isValid = Regex.IsMatch(text, pattern);    // true
-
-            return true;
-        }
+        #endregion
 
         private static int InsertErrorCode(StringBuilder stringbuilder, int pos, string data)
         {

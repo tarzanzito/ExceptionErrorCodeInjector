@@ -1,0 +1,51 @@
+Visual Studio
+-------------
+
+- Run script before and after complie
+
+  location: Project -> Properties -> Build -> Events
+
+    - Pre-build event (Run script before compile)
+ 
+    - Post-build event (Run script after compile)
+ 
+Variables
+---------
+
+    MSBuild Properties) or Build Macros
+    $(Configuration) Configuração ativa da compilação.Debug ou Release
+    $(Platform) Plataforma alvo definida.AnyCPU, x86 ou x64
+    $(ProjectDir) Caminho completo da pasta do projeto.C:\Projetos\MinhaApp\
+    $(SolutionDir) Caminho completo da pasta da solução.C:\Projetos\
+    $(TargetDir) Pasta de destino onde o ficheiro final é gerado.	C:\Projetos\MinhaApp\bin\Debug\
+    $(ProjectName) Nome do projeto atual.	MinhaApp
+
+
+Example
+-------
+
+MS-Dos
+call "$(ProjectDir)my_script.bat" "$(Configuration)" "$(TargetDir)"
+
+Powershell
+powershell -ExecutionPolicy Bypass -File "$(ProjectDir)my_script.ps1" -Config "$(Configuration)" -OutPath "$(TargetDir)"
+powershell -File "$(ProjectDir)my_Script.ps1"
+//"C:\path\myApp.exe" "$(ProjectDir)."
+
+my_script.bat
+-------------
+@REM Store args...
+set _configName=%1%
+set _projectName=%2%
+
+echo _configName
+echo _projectName
+
+
+my_script.ps1
+-------------
+configName = $args[0]
+projectName = $args[1]
+
+Write-Host configName
+Write-Host projectName
