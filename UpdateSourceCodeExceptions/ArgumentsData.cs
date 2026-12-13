@@ -4,11 +4,11 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    internal readonly record struct ParametersData(string ProjectDir, string CodePattern);
+    internal readonly record struct ArgumentsData(string ProjectDir, string CodePattern);
 
     //Like
 
-    //internal readonly struct ParametersData
+    //internal readonly struct ArgumentsData
     //{
     //    public string ProjectDir { get; }
     //    //public string ProjectDir { get; init; } //init é ignorado numa struct se nao for readonly!!

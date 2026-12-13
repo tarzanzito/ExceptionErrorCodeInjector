@@ -7,6 +7,7 @@ namespace UpdateSourceCodeExceptions
     {
         string Pattern { get; }
         string Generate();
-        bool IsValid(string input);
+        bool IsMatch(string input);
+        bool IsValidPattern(string pattern);
     }
 }

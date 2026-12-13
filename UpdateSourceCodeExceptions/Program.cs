@@ -12,11 +12,10 @@ namespace UpdateSourceCodeExceptions
 {
     internal class Program
     {
-        //Consts
         private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
         //or
         //private const string DefultCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
-
+        
         public static int Main(string[] args)
         {
 #if DEBUG
@@ -25,14 +24,14 @@ namespace UpdateSourceCodeExceptions
 #endif
             try
             {
-                ParametersData parametersData = ValidateArguments(args);
+                ArgumentsData argumentsData = ValidateArguments(args);
 
-                IErrorCodeHelper errorCodeHelper = new ErrorCodeRegexHelper(parametersData.CodePattern);
+                IErrorCodeHelper errorCodeHelper = new ErrorCodeRegexHelper(argumentsData.CodePattern);
 #if DEBUG
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine();
 #endif   
-                List<SourceStatisticsResult> resultList = ProcessProject(parametersData.ProjectDir, errorCodeHelper);
+                List<SourceStatisticsResult> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeHelper);
             }
             catch (Exception ex)
             {
@@ -43,10 +42,10 @@ namespace UpdateSourceCodeExceptions
             return 0;
         }
 
-        private static ParametersData ValidateArguments(string[] args)
+        private static ArgumentsData ValidateArguments(string[] args)
         {
             if (args.Length == 0 || args.Length > 2)
-                throw new ArgumentException("Parameters arguments needed: $(ProjectDir), optional 'codePattern'.");
+                throw new ArgumentException("Arguments needed: $(ProjectDir), optional 'codePattern'.");
 
             //Path.GetFullPath removes the extra "." and returns the cleaned path.
             string projectDir = Path.GetFullPath(args[0]);
@@ -66,7 +65,7 @@ namespace UpdateSourceCodeExceptions
             Console.WriteLine($"Project to process: {projectDir}");
             Console.WriteLine($"CodeFormat to apply   : {codePattern}");
 
-             return new ParametersData(projectDir, codePattern);
+             return new ArgumentsData(projectDir, codePattern);
 
             // Exemple: read file inside folder project
             //string configPath = Path.Combine(projectDir, "appsettings.json");
@@ -171,31 +170,30 @@ namespace UpdateSourceCodeExceptions
             }
         }
 
+        //private static bool ValidCodeFormatRegEx(ArgumentsData argumentsData, string text)
+        //{
+        //    if (text.Length < argumentsData.CodePattern.Length)
+        //        return false;
 
-        private static bool ValidCodeFormatRegEx(ParametersData parametersData, string text)
-        {
-            if (text.Length < parametersData.CodePattern.Length)
-                return false;
+        //    //5 de comprimento, cada um pode ser letras ou numeros e espaço no fim
+        //    // @"^\[ERR-[a-zA-Z0-9]{5}\] $";
 
-            //5 de comprimento, cada um pode ser letras ou numeros e espaço no fim
-            // @"^\[ERR-[a-zA-Z0-9]{5}\] $";
+        //    //5 de comprimento, cada um pode ser letras grandes ou numeros e espaço no fim
+        //    // @"^\[ERR-[A-Z0-9]{5}\] $";
 
-            //5 de comprimento, cada um pode ser letras grandes ou numeros e espaço no fim
-            // @"^\[ERR-[A-Z0-9]{5}\] $";
+        //    //5 de comprimento, 1 letra grande, 2 numero, 3 letra grande, 4, numero, 5 letra grande e espaço no fim
+        //    // @"^\[ERR-[A-Z][0-9][-zA-Z][0-9][a-zA-Z]\] $";
 
-            //5 de comprimento, 1 letra grande, 2 numero, 3 letra grande, 4, numero, 5 letra grande e espaço no fim
-            // @"^\[ERR-[A-Z][0-9][-zA-Z][0-9][a-zA-Z]\] $";
+        //    //bool isValid = Regex.IsMatch(text, pattern);    // true
 
-            //bool isValid = Regex.IsMatch(text, pattern);    // true
+        //    return true;
+        //}
 
-            return true;
-        }
+        //private static int InsertErrorCode(StringBuilder stringbuilder, int pos, string data)
+        //{
+        //    stringbuilder.Insert(pos, data);
 
-        private static int InsertErrorCode(StringBuilder stringbuilder, int pos, string data)
-        {
-            stringbuilder.Insert(pos, data);
-
-            return data.Length;
-        }
+        //    return data.Length;
+        //}
     }
 }

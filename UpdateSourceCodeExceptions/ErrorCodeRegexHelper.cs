@@ -9,19 +9,21 @@ using System.Text.RegularExpressions;
 namespace UpdateSourceCodeExceptions
 {
     //Function requested via IA with personal updates...
-    //" = new Random()" tambem parece ser muito mau por causa da concurencia. Então usar " = Random.Shared"
-
+    //
+    //NOTEe-01: Random() - .NET docs.
+    //- ' = new Random()' This seems like a terrible idea, considering the multi-thread. So, use " = Random.Shared" instead.
+    //
+    //Patterns
     //----------------------------------------------------------------------------
-    // Atalho   Significado no Regex geral                        Equivalente
-    // \d       Dígitos(números)                                  [0-9]
-    // \w       Caracteres de palavra(letras, números e _)        [A-Za-z0-9_]
-    // \s       Espaços em branco(espaço, tab, quebra de linha)   [ \t\r\n]
-    // \D       Tudo exceto dígitos                               [^0-9]
-    // \W       Tudo exceto caracteres de palavra                 [^A-Za-z0-9_]
-    // \S       Tudo exceto espaços em branco                     [^ \t\r\n]
+    // Shortcut - Meaning in general Regex                       - Equivalent
+    // \d         Digits (numbers)                                 [0-9]
+    // \w         Word characters (letters, numbers, and _)        [A-Za-z0-9_]
+    // \s         Whitespace (space, tab, line break)              [ \t\r\n]
+    // \D         Everything except a digit                        [^0-9]
+    // \W         Everything except word characters                [^A-Za-z0-9_]
+    // \S         Everything except whitespace                     [^ \t\r\n]
     //----------------------------------------------------------------------------
     //
-    
     internal sealed class ErrorCodeRegexHelper : IErrorCodeHelper
     {
         #region Constants
@@ -35,18 +37,23 @@ namespace UpdateSourceCodeExceptions
 
         #endregion
 
-        #region Private Fields
+        #region private Structs
 
         private readonly record struct Token(string Pool, int MinCount, int MaxCount);
         private readonly record struct ParseNextTokenResult(string Pool, int Index);
         private readonly record struct QuantifierResult(int NextIndex, int Min, int Max);
+
+        #endregion
+
+        #region Private Fields
+
         private readonly List<Token> _tokens = new();
         private readonly Regex _regex;
         private readonly string _cleanPattern;
 
         #endregion
 
-        #region Properties
+        #region Public Properties
 
         public string Pattern { get; }
 
@@ -57,11 +64,10 @@ namespace UpdateSourceCodeExceptions
         public ErrorCodeRegexHelper(string regexPattern)
         {
             if (string.IsNullOrEmpty(regexPattern))
-                throw new ArgumentException("Paramter: 'regexPattern' is null or empty.");
+                throw new ArgumentException($"Argument: '{nameof(regexPattern)}' is null or empty.");
          
             Pattern = regexPattern;
             _regex = new Regex(regexPattern, RegexOptions.Compiled); //can throw exceptions !
-
             _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
 
             CompileTokens();
@@ -71,8 +77,6 @@ namespace UpdateSourceCodeExceptions
 
         #region Public Methods
 
-        //NOTE-001 " = new Random()" It seems like a very bad idea, given the competition.
-        //         So, use " = Random.Shared" instead.
         public string Generate()
         {
             StringBuilder stringBuilder = new();
@@ -81,7 +85,7 @@ namespace UpdateSourceCodeExceptions
             {
                 int count = token.MinCount == token.MaxCount
                     ? token.MinCount
-                    : Random.Shared.Next(token.MinCount, token.MaxCount + 1); //NOTE-001
+                    : Random.Shared.Next(token.MinCount, token.MaxCount + 1); //NOTE-01
 
                 string pool = token.Pool;
 
@@ -90,14 +94,14 @@ namespace UpdateSourceCodeExceptions
                 else
                 {
                     for (int c = 0; c < count; c++)
-                        stringBuilder.Append(pool[Random.Shared.Next(pool.Length)]); //NOTE-001
+                        stringBuilder.Append(pool[Random.Shared.Next(pool.Length)]); //NOTE-01
                 }
             }
 
             return stringBuilder.ToString();
         }
-
-        public bool IsValid(string input)
+        
+        public bool IsMatch(string input)
         {
             if (string.IsNullOrEmpty(input))
                 return false;
@@ -105,8 +109,8 @@ namespace UpdateSourceCodeExceptions
             return _regex.IsMatch(input);
         }
 
-
-        public static bool IsValidRegex(string pattern)
+                      
+        public bool IsValidPattern(string pattern)
         {
             if (string.IsNullOrEmpty(pattern))
                 return false;
@@ -166,7 +170,7 @@ namespace UpdateSourceCodeExceptions
                         stringPool = Digits; // [0-9]
                         break;
                     case 'D':
-                        stringPool = NonDigits; // [^0-9] (tudo exceto dígitos)
+                        stringPool = NonDigits; // [^0-9] (everything except digits)
                         break;
                     case 'w':
                         stringPool = AllLetters; //[A-Za-z0-9]
@@ -222,7 +226,7 @@ namespace UpdateSourceCodeExceptions
 
         #endregion
 
-        #region Private Static Methos
+        #region Private Static Methods
 
         private static string ExpandCharacterClass(string charClass)
         {
