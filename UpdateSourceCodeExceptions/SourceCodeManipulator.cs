@@ -27,33 +27,39 @@ using System.Xml.Serialization;
 
 namespace UpdateSourceCodeExceptions
 {
+    //estas forma de lançar exception leva a grande reformulação
+    //ArgumentNullException.ThrowIf(apanha ThrowIfNull, ThrowIfNullOrEmpty e ThrowIfNullOrWhiteSpace)
+    //ArgumentException.ThrowIf(apanha ThrowIfNullOrEmpty e ThrowIfNullOrWhiteSpace)
+    //ArgumentOutOfRangeException.ThrowIf(apanha todos os 9 métodos numéricos e de comparação)
+    //ObjectDisposedException.ThrowIf(apanha o ThrowIf)
+
+    //private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
+    //private const string DefultCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+
+    // [a-zA-Z] -  apenas uma letra
+    // [A-Z] -  apenas uma letra grande
+    // [a-z] -  apenas uma letra pequena
+    // [0-9] -  apenas um número
+
+    //explanation:
+    //^     begin char
+    // \[   treats it only as a character (constant char)
+    //ERR-  constants caracters
+    //[     open roles
+    //[A-Z] calculate char in Large letters
+    //[0-9] calculate char in Digits
+    //repeat, repeat, repeat (total 5 chars)
+    //]     close roles
+    //      one space constant char
+    //$     end char
     internal class SourceCodeManipulator
     {
-        //estas forma de lançar exception leva a grande reformulação
-        //ArgumentNullException.ThrowIf(apanha ThrowIfNull, ThrowIfNullOrEmpty e ThrowIfNullOrWhiteSpace)
-        //ArgumentException.ThrowIf(apanha ThrowIfNullOrEmpty e ThrowIfNullOrWhiteSpace)
-        //ArgumentOutOfRangeException.ThrowIf(apanha todos os 9 métodos numéricos e de comparação)
-        //ObjectDisposedException.ThrowIf(apanha o ThrowIf)
+        #region Nested Structs
 
-        //private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
-        //private const string DefultCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+        private readonly record struct StatementPosition(int StartStatement, int EndStatement);
+        private readonly record struct ExceptionMessagePosition(bool Found, int AfterOpenParen, int BeforeCloseParen, int StartMessage, int EndMessage);
 
-        // [a-zA-Z] -  apenas uma letra
-        // [A-Z] -  apenas uma letra grande
-        // [a-z] -  apenas uma letra pequena
-        // [0-9] -  apenas um número
-
-        //explanation:
-        //^     begin char
-        // \[   treats it only as a character (constant char)
-        //ERR-  constants caracters
-        //[     open roles
-        //[A-Z] calculate char in Large letters
-        //[0-9] calculate char in Digits
-        //repeat, repeat, repeat (total 5 chars)
-        //]     close roles
-        //      one space constant char
-        //$     end char
+        #endregion
 
         private readonly StringBuilder _stringBuilder;
         private readonly IErrorCodeHelper _errorCodeHelper;

@@ -1,7 +1,7 @@
-﻿using System;
-using System.Text;
+﻿//using System;
+//using System.Text;
 
-namespace UpdateSourceCodeExceptions
-{
-    internal readonly record struct StatementPosition(int StartStatement, int EndStatement);
-}
+//namespace UpdateSourceCodeExceptions
+//{
+//    internal readonly record struct StatementPosition(int StartStatement, int EndStatement);
+//}

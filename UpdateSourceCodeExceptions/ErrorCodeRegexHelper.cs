@@ -26,6 +26,14 @@ namespace UpdateSourceCodeExceptions
     //
     internal sealed class ErrorCodeRegexHelper : IErrorCodeHelper
     {
+        #region Nested Structs
+
+        private readonly record struct Token(string Pool, int MinCount, int MaxCount);
+        private readonly record struct ParseNextTokenResult(string Pool, int Index);
+        private readonly record struct QuantifierResult(int NextIndex, int Min, int Max);
+
+        #endregion
+
         #region Constants
 
         private const string Digits = "0123456789";
@@ -34,14 +42,6 @@ namespace UpdateSourceCodeExceptions
         private const string AllLetters = LargeLetters + SmallLetters + Digits; //original inclue '_' at end
         private const string NonWordChars = "!\"#$%&'()*+,-./:;<=>?@[\\]^`{|}~ ";
         private const string NonDigits = AllLetters + NonWordChars;
-
-        #endregion
-
-        #region private Structs
-
-        private readonly record struct Token(string Pool, int MinCount, int MaxCount);
-        private readonly record struct ParseNextTokenResult(string Pool, int Index);
-        private readonly record struct QuantifierResult(int NextIndex, int Min, int Max);
 
         #endregion
 
@@ -108,7 +108,6 @@ namespace UpdateSourceCodeExceptions
 
             return _regex.IsMatch(input);
         }
-
                       
         public bool IsValidPattern(string pattern)
         {

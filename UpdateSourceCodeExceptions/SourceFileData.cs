@@ -1,14 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    internal readonly record struct SourceData(string FileName, Encoding Encoding, StringBuilder StringBuilder);
+    internal readonly record struct SourceFileData(string FileName, Encoding Encoding, StringBuilder StringBuilder);
 
     //Like
 
-    //internal  readonly struct SourceData
+    //internal  readonly struct SourceFileData
     //{
     //    public string FileName { get; }
     //    //public string FileName { get; init; }  //init é ignorado numa struct se nao for readonly!!
