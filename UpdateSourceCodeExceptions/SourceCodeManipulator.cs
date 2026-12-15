@@ -111,20 +111,38 @@ namespace UpdateSourceCodeExceptions
                 //}
 
                 StatementPosition statementPosition = new( pos, end);
-                ExceptionMessagePosition res = SearchThrowNewMessagePosition(statementPosition);
+                ExceptionMessagePosition exceptionMessagePosition = SearchThrowNewMessagePosition(statementPosition);
 
                 int charsInserted = 0; //adicionar o que eu inserir
-                string? message = null;
+                string message;
 
-                if (res.Found)
+                if (exceptionMessagePosition.Found)
                 {
+                    message = GetExceptionMessage(exceptionMessagePosition);
+
+                    bool containsPattern = message.Length > 0 ? _errorCodeHelper.IsMatch(message) : false;
+                    if (containsPattern)
+                        continue;
+
                     //string errCode = "[ERR-A1B2C] ";
-                    string errCode = _errorCodeHelper.Generate();
+                    string errCode = _errorCodeHelper.Generate(); //só faz se for preciso
 
-                    message = GetExceptionMessage(res);
-
+                    //show statement (DEBUG)
                     string statement = _stringBuilder.ToString(statementPosition.StartStatement, statementPosition.EndStatement - statementPosition.StartStatement);
-                    int ttt = res.StartMessage == -1 ? res.AfterOpenParen : res.StartMessage;
+
+                    //calcula posição de inserção
+                    int ttt = exceptionMessagePosition.StartMessage == -1
+                        ? exceptionMessagePosition.AfterOpenParen 
+                        : exceptionMessagePosition.StartMessage;
+
+
+                    //rules
+                    if (exceptionMessagePosition.StartMessage == exceptionMessagePosition.EndMessage) //sem conteudo
+                        errCode = errCode.Trim();
+
+                    if (exceptionMessagePosition.StartMessage == -1) //sem aspas
+                        errCode = $"\"{errCode.Trim()}\"";
+
 
                     //TODO: saber se message tem '"'
                     //Se sim insert 'errCode' após '"'
@@ -328,12 +346,12 @@ namespace UpdateSourceCodeExceptions
 
         }
         
-        private string? GetExceptionMessage(ExceptionMessagePosition exceptionMessagePosition)
+        private string GetExceptionMessage(ExceptionMessagePosition exceptionMessagePosition)
         {
             if (!exceptionMessagePosition.Found)
-                return null;
+                return string.Empty;
 
-            string? message = null;
+            string message = string.Empty;
             if (exceptionMessagePosition.StartMessage != -1)
             {
                 // CASE 1: Has a string literal ("content" or "")
