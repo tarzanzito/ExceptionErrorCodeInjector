@@ -6,7 +6,14 @@ namespace UpdateSourceCodeExceptions
     {
 	    public static int Main(string[] args)
         {
-////////////////////////////////////////////////		
+////////////////////////////////////////////////	
+
+if (true)
+    throw new Exception  ("aa"    +   "bb"    +    FuncionX()     ,     ex        ); // aqui (importante) x
+
+	
+	
+	
 if (true)                throw new();
 
 if (true)         throw new("");
@@ -42,8 +49,25 @@ if (true)
 if (true)
     throw new Exception($"bb");
 
+//////////////////////////////////
+
+    
+if (true)
+    throw new Exception  (""        ,     ex        );
+
+if (true)
+    throw new Exception  ($""        ,     ex        );
 
 
+if (true)
+    throw new Exception("aa", ex);
+    
+if (true)
+    throw new Exception($"bb", ex);
+	
+
+	
+////////////////////////////////////////
 if (true)
     throw    new   (   Function()       );
 

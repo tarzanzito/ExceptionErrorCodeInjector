@@ -43,6 +43,33 @@ namespace UpdateSourceCodeExceptions
             return 0;
         }
 
+
+        //estou aqui
+        //public static string AdicionarCodigoErro(string xpto, string codigo = "ERR-ABCDE ")
+        //{
+        //    int idxAspa = xpto.IndexOf('"');
+
+        //    // Caso 1: Não tem aspas nenhuma -> throw new(); ou throw new(   Function()   );
+        //    if (idxAspa == -1)
+        //    {
+        //        return string.IsNullOrWhiteSpace(xpto)
+        //            ? $"\"{codigo}\""
+        //            : $"\"{codigo}\" + {xpto.TrimStart()}";
+        //    }
+            
+        //    // Caso 2: A aspa está no início (só há espaços, '$' ou '@' antes dela)
+        //    string antesDaAspa = xpto.Substring(0, idxAspa).Trim();
+        //    if (antesDaAspa == "" || antesDaAspa == "$" || antesDaAspa == "@")
+        //    {
+        //        return xpto.Insert(idxAspa + 1, codigo);
+        //    }
+
+        //    // Caso 3: Há código antes da primeira aspa -> Function() + "=Alfa"
+        //    return $"\"{codigo}\" + {xpto.TrimStart()}";
+        //}
+
+
+
         private static ArgumentsData ValidateArguments(string[] args)
         {
             if (args.Length == 0 || args.Length > 2)
