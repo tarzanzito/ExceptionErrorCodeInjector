@@ -9,10 +9,10 @@ namespace UpdateSourceCodeExceptions
 {
     internal sealed class SourceCodeResult2
     {
-        public SourceStatisticsResult StatisticsResult { get; init; }
+        public SourceCodeStatistics StatisticsResult { get; init; }
         public string ResultFile { get; init; } //= string.Empty;
      
-        public SourceCodeResult2(SourceStatisticsResult statisticsResult, string resultFile)
+        public SourceCodeResult2(SourceCodeStatistics statisticsResult, string resultFile)
         {
             StatisticsResult = statisticsResult;
             ResultFile = resultFile;
@@ -24,7 +24,7 @@ namespace UpdateSourceCodeExceptions
         #region Private Fields
 
         private readonly IErrorCodeProvider _errorCodeProvider;
-        private SourceStatisticsResult _sourceStatisticsResult;
+        private SourceCodeStatistics _sourceCodeStatistics;
 
         #endregion
 
@@ -33,7 +33,7 @@ namespace UpdateSourceCodeExceptions
         public ErrorCodeSyntaxRewriter2(IErrorCodeProvider errorCodeProvider)
         {
             _errorCodeProvider = errorCodeProvider;
-            _sourceStatisticsResult = new(""); //TODO: isto é escusado
+            _sourceCodeStatistics = new(""); //TODO: isto é escusado
         }
 
         #endregion
@@ -42,12 +42,12 @@ namespace UpdateSourceCodeExceptions
 
         public SourceCodeResult Process(string sourceFileName, string sourceCode)
         {
-            _sourceStatisticsResult = new(sourceFileName);
+            _sourceCodeStatistics = new(sourceFileName);
 
             if (string.IsNullOrEmpty(sourceCode))
-                return new SourceCodeResult(_sourceStatisticsResult, string.Empty); 
+                return new SourceCodeResult(_sourceCodeStatistics, string.Empty); 
 
-            _sourceStatisticsResult = new SourceStatisticsResult(sourceFileName);
+            _sourceCodeStatistics = new SourceCodeStatistics(sourceFileName);
 
             //core - Ini
             SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceCode);
@@ -56,9 +56,9 @@ namespace UpdateSourceCodeExceptions
             //core - End
 
             if (newRoot == null || ReferenceEquals(root, newRoot)) //aqui posso mudar pelas estatisticas
-                return new SourceCodeResult(_sourceStatisticsResult, String.Empty);
+                return new SourceCodeResult(_sourceCodeStatistics, String.Empty);
 
-            return new SourceCodeResult(_sourceStatisticsResult, newRoot.ToFullString());
+            return new SourceCodeResult(_sourceCodeStatistics, newRoot.ToFullString());
         }
 
         #endregion

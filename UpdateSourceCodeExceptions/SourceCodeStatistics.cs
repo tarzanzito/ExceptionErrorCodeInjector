@@ -4,14 +4,14 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    internal sealed class SourceStatisticsResult
+    internal sealed class SourceCodeStatistics
     {
         public string SourceFileName { get; init; } = string.Empty;
         public List<string> CodeAdded { get; } = new();
         public List<string> CodeReplaced { get; } = new();
         public List<string> CodeRemoved { get; } = new();
 
-        public SourceStatisticsResult(string sourceFileName)
+        public SourceCodeStatistics(string sourceFileName)
         {
             SourceFileName = sourceFileName;
         }

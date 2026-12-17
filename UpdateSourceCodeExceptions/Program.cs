@@ -34,7 +34,7 @@ namespace UpdateSourceCodeExceptions
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine();
 #endif   
-                List<SourceStatisticsResult> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
+                List<SourceCodeStatistics> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
             }
             catch (Exception ex)
             {
@@ -112,9 +112,9 @@ namespace UpdateSourceCodeExceptions
             _ = new Regex(codePattern); //can throw exceptions
         }
 
-        private static List<SourceStatisticsResult> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
+        private static List<SourceCodeStatistics> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
         {
-            List<SourceStatisticsResult> list = new();
+            List<SourceCodeStatistics> list = new();
 
             string[] sourceFileArray = Directory.GetFiles(projectDir, "*.cs", SearchOption.AllDirectories);
 
