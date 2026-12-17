@@ -6,14 +6,14 @@ namespace UpdateSourceCodeExceptions
 {
     internal sealed class SourceStatisticsResult
     {
-        public string SourceFile { get; init; } = string.Empty;
+        public string SourceFileName { get; init; } = string.Empty;
         public List<string> CodeAdded { get; } = new();
         public List<string> CodeReplaced { get; } = new();
         public List<string> CodeRemoved { get; } = new();
 
-        public SourceStatisticsResult(string sourceFile)
+        public SourceStatisticsResult(string sourceFileName)
         {
-            SourceFile = sourceFile;
+            SourceFileName = sourceFileName;
         }
     }
 }

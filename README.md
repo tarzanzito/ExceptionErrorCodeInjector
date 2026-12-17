@@ -14,3 +14,19 @@ After
 
 #Visual Studio
 you can configure this utility under Build -> Events -> Pre-build event.
+
+string filePath = @"C:\Path\To\TargetFile.cs";
+string originalCode = File.ReadAllText(filePath);
+
+SyntaxTree tree = CSharpSyntaxTree.ParseText(originalCode);
+SyntaxNode root = tree.GetRoot();
+
+var rewriter = new AddErrorCodeRewriter(errorCodeHelper);
+SyntaxNode updatedRoot = rewriter.Visit(root);
+
+string updatedCode = updatedRoot.ToFullString();
+
+if (originalCode != updatedCode)
+{
+    File.WriteAllText(filePath, updatedCode);
+}

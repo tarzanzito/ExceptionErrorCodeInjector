@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Diagnostics;
@@ -13,9 +15,9 @@ namespace UpdateSourceCodeExceptions
 {
     internal class Program
     {
-        private const string DefultCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
+        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
         //or
-        //private const string DefultCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+        //private const string DefaultErrorCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
 
         public static int Main(string[] args)
         {
@@ -27,12 +29,12 @@ namespace UpdateSourceCodeExceptions
             {
                 ArgumentsData argumentsData = ValidateArguments(args);
 
-                IErrorCodeHelper errorCodeHelper = new ErrorCodeRegexHelper(argumentsData.CodePattern);
+                IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(argumentsData.ErrorCodePattern);
 #if DEBUG
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine();
 #endif   
-                List<SourceStatisticsResult> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeHelper);
+                List<SourceStatisticsResult> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
             }
             catch (Exception ex)
             {
@@ -82,7 +84,7 @@ namespace UpdateSourceCodeExceptions
             if (args.Length == 2)
                 codePattern = args[1];
             else
-                codePattern = DefultCodePattern;
+                codePattern = DefaultErrorCodePattern;
 
             //Validate ProjectDir
             ValidateProjectFolder(projectDir);
@@ -110,7 +112,7 @@ namespace UpdateSourceCodeExceptions
             _ = new Regex(codePattern); //can throw exceptions
         }
 
-        private static List<SourceStatisticsResult> ProcessProject(string projectDir, IErrorCodeHelper errorCodeHelper)
+        private static List<SourceStatisticsResult> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
         {
             List<SourceStatisticsResult> list = new();
 
@@ -130,14 +132,14 @@ namespace UpdateSourceCodeExceptions
                 if (shortFolder.EndsWith(".Designer.cs"))
                     continue;
 
-                SourceStatisticsResult result = ProcessSourceFile(sourceFileName, errorCodeHelper);
-                list.Add(result);
+                SourceCodeResult result = ProcessSourceFile(sourceFileName, errorCodeProvider);
+                list.Add(result.StatisticsResult);
             }
 
             return list;
         }
 
-        private static SourceStatisticsResult ProcessSourceFile(string sourceFileName, IErrorCodeHelper errorCodeHelper)
+        private static SourceCodeResult ProcessSourceFile(string sourceFileName, IErrorCodeProvider errorCodeProvider)
         {
             //First - Backup file 
             File.Copy(sourceFileName, $"{sourceFileName}.back", true);
@@ -145,58 +147,129 @@ namespace UpdateSourceCodeExceptions
             //read file
             SourceFileData sourceFileData = ReadSourceFile(sourceFileName);
 
-            SourceCodeManipulator sourceCodeManipulator = new(sourceFileName, sourceFileData.StringBuilder, errorCodeHelper);
-            SourceStatisticsResult result = sourceCodeManipulator.ProcessContent();
+
+            string originalCode = sourceFileData.Content;
+            var rewriter = new ErrorCodeSyntaxRewriter(errorCodeProvider);
+
+            SyntaxTree tree = CSharpSyntaxTree.ParseText(originalCode);
+            SyntaxNode root = tree.GetRoot();
+
+            SourceCodeResult result = rewriter.Process(sourceFileName, originalCode);
+
+            SyntaxNode newRoot = rewriter.Visit(root);
+
+            string updatedCode = newRoot.ToFullString();
+
+            if (originalCode != updatedCode)  //isto um custo do caraças !!!
+            {
+                RewriteSourceFile(sourceFileData);
+                //File.WriteAllText(sourceFileData, updatedCode);
+            }
 
             //Rewrite file
-            RewriteSourceFile(sourceFileData);
+           // RewriteSourceFile(sourceFileData);
 
             return result;
         }
 
         ////////////////////////
+        private static readonly Encoding DefaultEncoding = Encoding.UTF8;
 
         private static SourceFileData ReadSourceFile(string sourceFileName)
         {
-            // Get the exact file size to pre-allocate memory in the StringBuilder.
-            long fileSize = new FileInfo(sourceFileName).Length;
-            StringBuilder stringBuilder = new((int)fileSize);
-            Encoding? originalEncoding;
+            //TODO: Detect Encoding
 
-            // Reads the file in small 4 KB chunks (without creating a giant string)
-            // The 'detectEncodingFromByteOrderMarks: true' ensures that the original UTF-8/BOM is maintained
-            using StreamReader streamReader = new(sourceFileName, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            string text = File.ReadAllText(sourceFileName);
 
-            char[] buffer = new char[4096];
-            int charsRead;
+            Console.WriteLine($"File uploaded successfully. Total characters: {text.Length}");
 
-            while ((charsRead = streamReader.Read(buffer, 0, buffer.Length)) > 0)
-                stringBuilder.Append(buffer, 0, charsRead);
-
-            // Saves the detected encoding for later use when saving
-            originalEncoding = streamReader.CurrentEncoding;
-
-            // At this point, 'stringBuilder' has the entire file ready to be navigated via stringBuilder[i]
-            Console.WriteLine($"File uploaded successfully. Total characters: {stringBuilder.Length}");
-
-            return new SourceFileData(sourceFileName, originalEncoding, stringBuilder);
+            return new SourceFileData(sourceFileName, DefaultEncoding, text);
         }
+
+        //private static SourceFileData ReadSourceFile2(string sourceFileName)
+        //{
+        //    // Get the exact file size to pre-allocate memory in the StringBuilder.
+        //    long fileSize = new FileInfo(sourceFileName).Length;
+        //    StringBuilder stringBuilder = new((int)fileSize);
+        //    Encoding? originalEncoding;
+
+        //    // Reads the file in small 4 KB chunks (without creating a giant string)
+        //    // The 'detectEncodingFromByteOrderMarks: true' ensures that the original UTF-8/BOM is maintained
+        //    using StreamReader streamReader = new(sourceFileName, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        //    char[] buffer = new char[4096];
+        //    int charsRead;
+
+        //    while ((charsRead = streamReader.Read(buffer, 0, buffer.Length)) > 0)
+        //        stringBuilder.Append(buffer, 0, charsRead);
+
+        //    // Saves the detected encoding for later use when saving
+        //    originalEncoding = streamReader.CurrentEncoding;
+
+        //    // At this point, 'stringBuilder' has the entire file ready to be navigated via stringBuilder[i]
+        //    Console.WriteLine($"File uploaded successfully. Total characters: {stringBuilder.Length}");
+
+        //    return new SourceFileData(sourceFileName, originalEncoding, stringBuilder);
+        //}
+
+        //private static SourceFileData ReadSourceFile2(string sourceFileName)
+        //{
+        //    // Get the exact file size to pre-allocate memory in the StringBuilder.
+        //    long fileSize = new FileInfo(sourceFileName).Length;
+        //    StringBuilder stringBuilder = new((int)fileSize);
+        //    Encoding? originalEncoding;
+
+        //    // Reads the file in small 4 KB chunks (without creating a giant string)
+        //    // The 'detectEncodingFromByteOrderMarks: true' ensures that the original UTF-8/BOM is maintained
+        //    using StreamReader streamReader = new(sourceFileName, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        //    char[] buffer = new char[4096];
+        //    int charsRead;
+
+        //    while ((charsRead = streamReader.Read(buffer, 0, buffer.Length)) > 0)
+        //        stringBuilder.Append(buffer, 0, charsRead);
+
+        //    // Saves the detected encoding for later use when saving
+        //    originalEncoding = streamReader.CurrentEncoding;
+
+        //    // At this point, 'stringBuilder' has the entire file ready to be navigated via stringBuilder[i]
+        //    Console.WriteLine($"File uploaded successfully. Total characters: {stringBuilder.Length}");
+
+        //    return new SourceFileData(sourceFileName, originalEncoding, stringBuilder);
+        //}
 
         private static void RewriteSourceFile(SourceFileData sourceFileData)
         {
-            if (sourceFileData.StringBuilder == null) return;
+            File.WriteAllText(sourceFileData.FileName, sourceFileData.Content, sourceFileData.Encoding);
+            
+            //if (sourceFileData.StringBuilder == null) return;
 
-            using StreamWriter streamWriter = new(sourceFileData.FileName, append: false, sourceFileData.Encoding);
+            //using StreamWriter streamWriter = new(sourceFileData.FileName, append: false, sourceFileData.Encoding);
 
-            char[] buffer = new char[4096];
+            //char[] buffer = new char[4096];
 
-            for (int i = 0; i < sourceFileData.StringBuilder.Length; i += buffer.Length)
-            {
-                int blockSize = Math.Min(buffer.Length, sourceFileData.StringBuilder.Length - i);
-                sourceFileData.StringBuilder.CopyTo(i, buffer, 0, blockSize);
-                streamWriter.Write(buffer, 0, blockSize);
-            }
+            //for (int i = 0; i < sourceFileData.StringBuilder.Length; i += buffer.Length)
+            //{
+            //    int blockSize = Math.Min(buffer.Length, sourceFileData.StringBuilder.Length - i);
+            //    sourceFileData.StringBuilder.CopyTo(i, buffer, 0, blockSize);
+            //    streamWriter.Write(buffer, 0, blockSize);
+            //}
         }
+        //private static void RewriteSourceFile2(SourceFileData sourceFileData)
+        //{
+            //if (sourceFileData.StringBuilder == null) return;
+
+            //using StreamWriter streamWriter = new(sourceFileData.FileName, append: false, sourceFileData.Encoding);
+
+            //char[] buffer = new char[4096];
+
+            //for (int i = 0; i < sourceFileData.StringBuilder.Length; i += buffer.Length)
+            //{
+            //    int blockSize = Math.Min(buffer.Length, sourceFileData.StringBuilder.Length - i);
+            //    sourceFileData.StringBuilder.CopyTo(i, buffer, 0, blockSize);
+            //    streamWriter.Write(buffer, 0, blockSize);
+            //}
+        //}
 
         //private static bool ValidCodeFormatRegEx(ArgumentsData argumentsData, string text)
         //{

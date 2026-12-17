@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 //Programming without a "functional paradigm" (and 'prop drilling' / "intermediary" parameters).
-//Architectural decision: Accessing fields *versus* passing parameters in private methods.
+//Architectural decision: Accessing fields. (*versus* passing parameters in private methods)
 //
 namespace UpdateSourceCodeExceptions
 {
@@ -24,7 +24,7 @@ namespace UpdateSourceCodeExceptions
     // \S         Everything except whitespace                     [^ \t\r\n]
     //----------------------------------------------------------------------------
     //
-    internal sealed class ErrorCodeRegexHelper : IErrorCodeHelper
+    internal sealed class ErrorCodeRegexProvider : IErrorCodeProvider
     {
         #region Nested Structs
 
@@ -61,7 +61,7 @@ namespace UpdateSourceCodeExceptions
 
         #region Constructors
 
-        public ErrorCodeRegexHelper(string regexPattern)
+        public ErrorCodeRegexProvider(string regexPattern)
         {
             if (string.IsNullOrEmpty(regexPattern))
                 throw new ArgumentException($"Argument: '{nameof(regexPattern)}' is null or empty.");

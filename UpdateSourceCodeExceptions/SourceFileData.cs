@@ -3,7 +3,8 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    internal readonly record struct SourceFileData(string FileName, Encoding Encoding, StringBuilder StringBuilder);
+    internal readonly record struct SourceFileData(string FileName, Encoding Encoding, String Content);
+    //internal readonly record struct SourceFileData(string FileName, Encoding Encoding, StringBuilder StringBuilder);
 
     //Like
 

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.IO;
@@ -62,23 +64,24 @@ namespace UpdateSourceCodeExceptions
         #endregion
 
         private readonly StringBuilder _stringBuilder;
-        private readonly IErrorCodeHelper _errorCodeHelper;
+        private readonly IErrorCodeProvider _errorCodeProvider;
         private readonly string _sourceFile;
 
         //public  string CodePattern { get { return ErrorCodeHelper.Pattern; }}
 
-        public SourceCodeManipulator(string sourceFile, StringBuilder stringBuilder, IErrorCodeHelper errorCodeHelper)
+        public SourceCodeManipulator(string sourceFile, StringBuilder stringBuilder, IErrorCodeProvider errorCodeProvider)
         {
             _stringBuilder = stringBuilder;
-            _errorCodeHelper = errorCodeHelper;
+            _errorCodeProvider = errorCodeProvider;
             _sourceFile = sourceFile;
             //this.CodePattern = codePattern;
 
             //Validade codePattern e stringbuilder
         }
 
-        public SourceStatisticsResult ProcessContent()
+        public SourceStatisticsResult ProcessContent(string sourceFileData)
         {
+   
             if (_stringBuilder == null)
                 throw new Exception("ProcessContent() - StringBuilder is null");
 
@@ -126,12 +129,12 @@ namespace UpdateSourceCodeExceptions
 
                     message = GetExceptionMessageV2(exceptionMessagePosition);
 
-                    bool containsPattern = message.Length > 0 ? _errorCodeHelper.IsMatch(message) : false;
+                    bool containsPattern = message.Length > 0 ? _errorCodeProvider.IsMatch(message) : false;
                     if (containsPattern)
                         continue;
 
                     //string errCode = "[ERR-A1B2C] ";
-                    string errCode = _errorCodeHelper.Generate(); //só faz se for preciso
+                    string errCode = _errorCodeProvider.Generate(); //só faz se for preciso
 
                     //show statement (DEBUG)
                     string statement = _stringBuilder.ToString(statementPosition.StartStatement, statementPosition.EndStatement - statementPosition.StartStatement);

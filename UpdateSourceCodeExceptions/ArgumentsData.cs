@@ -4,7 +4,7 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    internal readonly record struct ArgumentsData(string ProjectDir, string CodePattern);
+    internal readonly record struct ArgumentsData(string ProjectDir, string ErrorCodePattern);
 
     //Like
 
@@ -12,13 +12,13 @@ namespace UpdateSourceCodeExceptions
     //{
     //    public string ProjectDir { get; }
     //    //public string ProjectDir { get; init; } //init é ignorado numa struct se nao for readonly!!
-    //    public string CodePattern { get; }
-    //    //public string CodePattern { get; init; } //init é ignorado numa struct se nao for readonly!!
+    //    public string ErrorCodePattern { get; }
+    //    //public string ErrorCodePattern { get; init; } //init é ignorado numa struct se nao for readonly!!
     //
-    //    public ParametersData(string projectFolder, string codePattern)
+    //    public ParametersData(string projectFolder, string errorCodePattern)
     //    {
     //        ProjectDir = projectFolder;
-    //        CodePattern = codePattern;
+    //        ErrorCodePattern = errorCodePattern;
     //    }
 
 }
