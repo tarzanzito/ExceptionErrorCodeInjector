@@ -15,6 +15,8 @@ namespace UpdateSourceCodeExceptions
 
         #endregion
 
+        //public bool HasChanges { get; private set; }
+
         #region Constructors
 
         public ErrorCodeSyntaxRewriter(IErrorCodeProvider errorCodeProvider)
@@ -47,12 +49,14 @@ namespace UpdateSourceCodeExceptions
             SyntaxNode? newRoot = Visit(root); //this start process
             //core - End
 
-            //_rewriterStatistics.HasChanges
+            //HasChanges = (_rewriterStatistics.UpdatedCount > 0);
             //if (newRoot == null || !_sourceStatisticsResult.HasChanges)
-            if (newRoot == null || ReferenceEquals(root, newRoot)) //aqui posso mudar pelas estatisticas
-                return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, String.Empty);
-
-            return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, newRoot.ToFullString());
+            //if (newRoot == null || ReferenceEquals(root, newRoot)) //aqui posso mudar pelas estatisticas
+            string newContent = string.Empty;
+            if (_rewriterStatistics.HasChanges)
+                newContent = newRoot.ToFullString();
+            //return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, String.Empty);
+            return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, newContent);
         }
 
         #endregion
@@ -62,25 +66,17 @@ namespace UpdateSourceCodeExceptions
         // Handles standard statements: throw new Exception("...");
         public override SyntaxNode? VisitThrowStatement(ThrowStatementSyntax node)
         {
-            try
-            {
 #if DEBUG
-                Console.WriteLine($"NodeFull={node.ToFullString()}");
-                Console.WriteLine($"Node    ={node.ToString()}");
+            Console.WriteLine($"NodeFull={node.ToFullString()}");
+            Console.WriteLine($"Node    ={node.ToString()}");
 #endif
-                if (node.Expression is BaseObjectCreationExpressionSyntax creation)
-                {
-                    var updatedCreation = RewriteObjectCreation(node, creation);
-                    return node.WithExpression(updatedCreation);
-                }
-
-                return base.VisitThrowStatement(node);
-            }
-            catch (Exception ex)
+            if (node.Expression is BaseObjectCreationExpressionSyntax creation)
             {
-                Console.WriteLine(ex.Message);
-                return null;
+                var updatedCreation = RewriteObjectCreation(node, creation);
+                return node.WithExpression(updatedCreation);
             }
+
+            return base.VisitThrowStatement(node);
         }
 
         // Handles inline expressions: x ?? throw new Exception("...");
@@ -139,8 +135,6 @@ namespace UpdateSourceCodeExceptions
      SyntaxNode parentThrowNode,
      BaseObjectCreationExpressionSyntax creation)
         {
-            try { 
-
             if (creation == null)
                 throw new ArgumentNullException(nameof(creation), "Object 'creation' syntax node cannot be null.");
 
@@ -148,21 +142,7 @@ namespace UpdateSourceCodeExceptions
                 string parentExpr = parentThrowNode.ToFullString();
                 string newErrorCode = string.Empty;
 
-            //novo ini
-            //SeparatedSyntaxList <ArgumentSyntax> args = creation.ArgumentList.Arguments;
-
-                //    if (creation.ArgumentList == null)
-                //    {
-                //        string aaaa = "";
-                //    }
-                //    if (creation.ArgumentList == null)
-                //    { }
-
-                //        ArgumentSyntax firstArg = args[0];//////////
-                //string exprText = firstArg.Expression.ToFullString();
-                //novo end
-
-                // Case 1: Empty constructor -> throw new(); or throw new Exception();
+            // Case 1: Empty constructor -> throw new(); or throw new Exception();
             if (creation.ArgumentList == null || creation.ArgumentList.Arguments.Count == 0)
             {
                 newErrorCode = _errorCodeProvider.Generate();
@@ -180,19 +160,16 @@ namespace UpdateSourceCodeExceptions
                     return creation.WithArgumentList(newArgList);
             }
 
-            /////
             SeparatedSyntaxList<ArgumentSyntax> args = creation.ArgumentList.Arguments;
             ArgumentSyntax firstArg = args[0];
             string exprText = firstArg.Expression.ToFullString();
-            ///
 
             // Case 2: Already has a valid code -> do nothing
             if (_errorCodeProvider.IsMatch(exprText))
             {
                 //Statistics
                 _rewriterStatistics?.AddSkipped(lineNumber, parentExpr);
-                
-                    return creation;
+                return creation;
             }
 
             // Case 3: Has arguments without code -> prepend error code
@@ -210,13 +187,6 @@ namespace UpdateSourceCodeExceptions
              _rewriterStatistics?.AddUpdated(lineNumber, parentExpr, newErrorCode, exprText, updatedExprText);
 
              return creation.WithArgumentList(updatedArgList);
-
-        }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-                return null;
-            }
         }
 
         //private BaseObjectCreationExpressionSyntax RewriteObjectCreationV1(BaseObjectCreationExpressionSyntax creation)
@@ -263,7 +233,6 @@ namespace UpdateSourceCodeExceptions
 
         private static string PrependErrorCodeToExpression(string expression, string errorCode)
         {
-            try { 
             int quoteIndex = expression.IndexOf('"');
 
             // Case 1: No quotes (e.g., Function() or variable)
@@ -278,12 +247,6 @@ namespace UpdateSourceCodeExceptions
             // Case 3: Code appears before the first quote (e.g., Function() + "=Alfa")
             return $"\"{errorCode}\" + {expression.TrimStart()}";
 
-        }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-                return "null";
-            }
         }
 
         #endregion

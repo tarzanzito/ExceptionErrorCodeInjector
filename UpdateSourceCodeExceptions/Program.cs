@@ -193,7 +193,7 @@ namespace UpdateSourceCodeExceptions
 
             //Rewrite file
             //if (result.ContentFiletResult.Length > 0)
-            if (result.Statistics.UpdatedCount > 0)
+            if (result.HasChanges)
             {
                 TargetFileData targetFileData = new(sourceFileData.Name, sourceFileData.Encoding, result.ContentFiletResult);
                 RewriteSourceFile(targetFileData);

@@ -31,7 +31,6 @@ namespace UpdateSourceCodeExceptions
         public Dictionary<int, ExceptionErrorCodeRewriterStatisticElement> Dictionary { get; } = new();
         public int UpdatedCount { get; private set; }
         public int SkippedCount { get; private set; }
-
         public void AddUpdated(int lineNumber, string exprTextParent, string errorCode, string exprTextBefore, string exprTextAfter)
         {
             ExceptionErrorCodeRewriterStatisticElement element = new(exprTextParent,true, errorCode, exprTextBefore, exprTextAfter);
@@ -44,5 +43,7 @@ namespace UpdateSourceCodeExceptions
             Dictionary.Add(lineNumber, element);
             SkippedCount++;
         }
+        //public bool HasChanges => UpdatedCount > 0; //expression-bodied property)
+        public bool HasChanges { get { return (UpdatedCount > 0); } }
     }
 }
