@@ -18,6 +18,7 @@ namespace UpdateSourceCodeExceptions
         private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
         //or
         //private const string DefaultErrorCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+        private static readonly Encoding DefaultEncoding = Encoding.UTF8;
 
         public static int Main(string[] args)
         {
@@ -34,7 +35,7 @@ namespace UpdateSourceCodeExceptions
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine();
 #endif   
-                List<SourceCodeStatistics> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
+                List<ExceptionErrorCodeRewriterResult> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
             }
             catch (Exception ex)
             {
@@ -79,23 +80,23 @@ namespace UpdateSourceCodeExceptions
 
             //Path.GetFullPath removes the extra "." and returns the cleaned path.
             string projectDir = Path.GetFullPath(args[0]);
-            string codePattern;
+            string errorCodePattern;
 
             if (args.Length == 2)
-                codePattern = args[1];
+                errorCodePattern = args[1];
             else
-                codePattern = DefaultErrorCodePattern;
+                errorCodePattern = DefaultErrorCodePattern;
 
             //Validate ProjectDir
             ValidateProjectFolder(projectDir);
 
             //Validate CodeFormat
-            ValidateCodePattern(codePattern);
+            ValidateCodePattern(errorCodePattern);
 
             Console.WriteLine($"Project to process: {projectDir}");
-            Console.WriteLine($"CodeFormat to apply   : {codePattern}");
+            Console.WriteLine($"CodeFormat to apply   : {errorCodePattern}");
 
-            return new ArgumentsData(projectDir, codePattern);
+            return new ArgumentsData(projectDir, errorCodePattern);
 
             // Exemple: read file inside folder project
             //string configPath = Path.Combine(projectDir, "appsettings.json");
@@ -112,78 +113,107 @@ namespace UpdateSourceCodeExceptions
             _ = new Regex(codePattern); //can throw exceptions
         }
 
-        private static List<SourceCodeStatistics> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
+        private static List<ExceptionErrorCodeRewriterResult> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
         {
-            List<SourceCodeStatistics> list = new();
+            List<ExceptionErrorCodeRewriterResult> list = new();
 
-            string[] sourceFileArray = Directory.GetFiles(projectDir, "*.cs", SearchOption.AllDirectories);
-
-            foreach (string sourceFileName in sourceFileArray)
-            {
-                string shortFolder = sourceFileName.Replace($"{projectDir}{System.IO.Path.DirectorySeparatorChar}", "");
-
-                //folders and files exception
-                if (shortFolder.StartsWith("bin"))
-                    continue;
-
-                if (shortFolder.StartsWith("obj"))
-                    continue;
-
-                if (shortFolder.EndsWith(".Designer.cs"))
-                    continue;
-
-                SourceCodeResult result = ProcessSourceFile(sourceFileName, errorCodeProvider);
-                list.Add(result.StatisticsResult);
-            }
+            ProcessDirectory(projectDir, projectDir, errorCodeProvider, list);
 
             return list;
         }
 
-        private static SourceCodeResult ProcessSourceFile(string sourceFileName, IErrorCodeProvider errorCodeProvider)
+        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, List<ExceptionErrorCodeRewriterResult> list)
         {
-            //First - Backup file 
-            File.Copy(sourceFileName, $"{sourceFileName}.back", true);
-
-            //read file
-            SourceFileData sourceFileData = ReadSourceFile(sourceFileName);
-
-
-            string originalCode = sourceFileData.Content;
-            var rewriter = new ErrorCodeSyntaxRewriter(errorCodeProvider);
-
-            SyntaxTree tree = CSharpSyntaxTree.ParseText(originalCode);
-            SyntaxNode root = tree.GetRoot();
-
-            SourceCodeResult result = rewriter.Process(sourceFileName, originalCode);
-
-            SyntaxNode newRoot = rewriter.Visit(root);
-
-            string updatedCode = newRoot.ToFullString();
-
-            if (originalCode != updatedCode)  //isto um custo do caraças !!!
+            // 1. Processa todos os ficheiros .cs na pasta atual
+            string[] fileArray = Directory.GetFiles(currentDir, "*.cs");
+            foreach (string fullFileName in fileArray)
             {
-                RewriteSourceFile(sourceFileData);
-                //File.WriteAllText(sourceFileData, updatedCode);
+                if (fullFileName.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                ExceptionErrorCodeRewriterResult result = ProcessFile(fullFileName, rootDir, errorCodeProvider);
+                list.Add(result);
             }
 
+            // 2. Percorre recursivamente as subpastas
+            string[] dirArray = Directory.GetDirectories(currentDir);
+            foreach (string fullDirName in dirArray)
+            {
+                string folderName = Path.GetFileName(fullDirName);
+
+                // Ignora as pastas indesejadas antes de fazer a chamada recursiva
+                if (folderName.Equals("bin", StringComparison.OrdinalIgnoreCase)
+                    || folderName.Equals("obj", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                // Chamada recursiva para a subpasta
+                ProcessDirectory(fullDirName, rootDir, errorCodeProvider, list);
+            }
+        }
+
+        //private static List<SourceCodeStatistics> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
+        //{
+        //    List<SourceCodeStatistics> list = new();
+
+        //    string[] fileNameArray = Directory.GetFiles(projectDir, "*.cs", SearchOption.AllDirectories);
+
+        //    foreach (string fileName in fileNameArray)
+        //    {
+        //        string shortFolder = fileName.Replace($"{projectDir}{System.IO.Path.DirectorySeparatorChar}", "");
+
+        //        //folders and files exception
+        //        if (shortFolder.StartsWith("bin"))
+        //            continue;
+
+        //        if (shortFolder.StartsWith("obj"))
+        //            continue;
+
+        //        if (shortFolder.EndsWith(".Designer.cs"))
+        //            continue;
+
+        //        SourceCodeResult result = ProcessFile(fileName, errorCodeProvider);
+        //        list.Add(result.StatisticsResult);
+        //    }
+
+        //    return list;
+        //}
+
+        private static ExceptionErrorCodeRewriterResult ProcessFile(string fullFileName,string rootDir, IErrorCodeProvider errorCodeProvider)
+        {
+            //First - Backup file 
+            File.Copy(fullFileName, $"{fullFileName}.back", true);
+
+            //read file
+            SourceFileData sourceFileData = ReadSourceFile(fullFileName);
+
+            string originalSourceCode = sourceFileData.Content;
+            var rewriter = new ErrorCodeSyntaxRewriter(errorCodeProvider);
+
+            ExceptionErrorCodeRewriterResult result = rewriter.Process(fullFileName, rootDir, originalSourceCode);
+
             //Rewrite file
-           // RewriteSourceFile(sourceFileData);
+            //if (result.ContentFiletResult.Length > 0)
+            if (result.Statistics.UpdatedCount > 0)
+            {
+                TargetFileData targetFileData = new(sourceFileData.Name, sourceFileData.Encoding, result.ContentFiletResult);
+                RewriteSourceFile(targetFileData);
+
+            }
 
             return result;
         }
 
         ////////////////////////
-        private static readonly Encoding DefaultEncoding = Encoding.UTF8;
-
-        private static SourceFileData ReadSourceFile(string sourceFileName)
+     
+        private static SourceFileData ReadSourceFile(string fullFileName)
         {
             //TODO: Detect Encoding
 
-            string text = File.ReadAllText(sourceFileName);
+            string content = File.ReadAllText(fullFileName);
 
-            Console.WriteLine($"File uploaded successfully. Total characters: {text.Length}");
+            Console.WriteLine($"File uploaded successfully. Total characters: {content.Length}");
 
-            return new SourceFileData(sourceFileName, DefaultEncoding, text);
+            return new SourceFileData(fullFileName, DefaultEncoding, content);
         }
 
         //private static SourceFileData ReadSourceFile2(string sourceFileName)
@@ -238,9 +268,9 @@ namespace UpdateSourceCodeExceptions
         //    return new SourceFileData(sourceFileName, originalEncoding, stringBuilder);
         //}
 
-        private static void RewriteSourceFile(SourceFileData sourceFileData)
+        private static void RewriteSourceFile(TargetFileData targetFileData)
         {
-            File.WriteAllText(sourceFileData.FileName, sourceFileData.Content, sourceFileData.Encoding);
+            File.WriteAllText(targetFileData.Name, targetFileData.Content, targetFileData.Encoding);
             
             //if (sourceFileData.StringBuilder == null) return;
 
