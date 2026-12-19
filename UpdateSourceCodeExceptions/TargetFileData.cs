@@ -7,7 +7,7 @@ namespace UpdateSourceCodeExceptions
     //record: I'm not interested
     //expression-bodied property '=>': I'm not interested
 
-    internal readonly struct TargetFileData
+    internal sealed class TargetFileData
     {
         public string Name { get; }
         public Encoding Encoding { get; }

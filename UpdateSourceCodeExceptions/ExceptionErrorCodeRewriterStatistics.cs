@@ -11,11 +11,17 @@ namespace UpdateSourceCodeExceptions
 
     internal sealed class ExceptionErrorCodeRewriterStatisticElement
     {
+        #region Public Fields
+
         public string ExpressionTextParent { get; init; }
         public bool Updated { get; init; }
         public string ErrorCode { get; init; }
         public string ExpressionTextBefore { get; init; } 
         public string ExpressionTextAfter { get; init; }
+
+        #endregion
+
+        #region Public Constructors
 
         public ExceptionErrorCodeRewriterStatisticElement(string expressionTextParent, bool updated, string errorCode, string expressionTextBefore, string expressionTextAfter)
         {
@@ -25,25 +31,49 @@ namespace UpdateSourceCodeExceptions
             ExpressionTextBefore = expressionTextBefore;
             ExpressionTextAfter = expressionTextAfter;
         }
+        
+        #endregion
     }
 
     internal sealed class ExceptionErrorCodeRewriterStatistics
     {
+        #region Public Fields
+
         public Dictionary<int, ExceptionErrorCodeRewriterStatisticElement> Dictionary { get; } = new();
         public int UpdatedCount { get; private set; }
         public int SkippedCount { get; private set; }
+
+        public bool HasChanges
+        {
+            get { return (UpdatedCount > 0); }
+        }
+
+        #endregion
+
+        #region Public Constructors
+
+        public ExceptionErrorCodeRewriterStatistics()
+        {
+        }
+
+        #endregion
+
+        #region Public Methods
+
         public void AddUpdated(int lineNumber, string exprTextParent, string errorCode, string exprTextBefore, string exprTextAfter)
         {
             ExceptionErrorCodeRewriterStatisticElement element = new(exprTextParent,true, errorCode, exprTextBefore, exprTextAfter);
             Dictionary.Add(lineNumber, element);
             UpdatedCount++;
         }
+
         public void AddSkipped(int lineNumber, string exprTextTextParent)
         {
             ExceptionErrorCodeRewriterStatisticElement element = new(exprTextTextParent, false, string.Empty, string.Empty, string.Empty);
             Dictionary.Add(lineNumber, element);
             SkippedCount++;
         }
-        public bool HasChanges { get { return (UpdatedCount > 0); } }
+
+        #endregion
     }
 }
