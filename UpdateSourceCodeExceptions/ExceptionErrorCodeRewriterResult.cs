@@ -2,9 +2,10 @@
 
 namespace UpdateSourceCodeExceptions
 {
-    //Operation "Clean Up Mads Torgersen"
-    //internal record SourceCodeResult( string ShortFileName, string FullFileName, SourceCodeStatistics Statistics, string ContentResult); 
-    
+    //Operation: "clean up the 'functional paradigm' and the bad ideas of 'Mads Torgersen'"
+    //record: I'm not interested
+    //expression-bodied property '=>': I'm not interested
+
     internal sealed class ExceptionErrorCodeRewriterResult
     {
         public string ShortFileName { get; init; }

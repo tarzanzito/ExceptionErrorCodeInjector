@@ -3,8 +3,9 @@ using System.Text;
 
 namespace UpdateSourceCodeExceptions
 {
-    //Operation "Clean Up Mads Torgersen"
-    //internal readonly record struct SourceFileData(string Name, Encoding Encoding, string Content);
+    //Operation: "clean up the 'functional paradigm' and the bad ideas of 'Mads Torgersen'"
+    //record: I'm not interested
+    //expression-bodied property '=>': I'm not interested
 
     internal readonly struct TargetFileData
     {

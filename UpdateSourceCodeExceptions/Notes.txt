@@ -9,7 +9,7 @@
   * **Mitigação de Riscos:** Utilização de `readonly` nos *fields* para impedir mutações acidentais de estado e uso de `private static` apenas para lógica puramente utilitária.
 
 
-
+  ---------------------------------------------------------
 
 read files by lines
 
@@ -326,3 +326,44 @@ class Program
         return code.Length - 1;
     }
 }
+
+-------------------------------------------------------------------------------
+//Nome Conotação no.NET	Quando usar
+//SourceFileData	Representa a carga útil (payload), incluindo o conteúdo em si.	Quando transportas o texto/bytes do ficheiro em memória (o teu caso atual).
+//SourceFileInfo	Sugere apenas metadados (nome, caminho, tamanho, datas), sem o conteúdo.	Se a estrutura tivesse apenas FileName e Encoding, sem a propriedade Content.
+
+//Nota: readonly nas structs
+//Uma struct imutavel só é garantida com readonly na definição:
+//
+//internal readonly struct Xpto
+//{
+//    public string Name { get; }
+//}
+//----------------------------------------
+//sem readonly não é totalmente imutavel porque internamente ser alterado.
+//internal struct Xpto
+//{
+//    public string Name { get; init; }
+//
+//    public void EstragarTudo()
+//    {
+//        // O compilador deixa substituir a struct inteira por uma nova!
+//        this = new Xpto { Name = "Hackeado" };
+//    }
+//}
+//
+//Este problema não acontece nas classes.   this = new Xpto { Name = "Hackeado" }; dá erro
+//
+
+==========================================================
+//Por que evitar Helper, Handler e Manager aqui?
+
+//• Por que não Manager? A interface não gere estado, sessões, nem o ciclo de vida de coleções de objetos. Apenas gera e valida strings.
+//• Por que não Handler? Não reage a um evento, comando ou pedido HTTP específico (não tem um método Handle()).
+//• Por que não Helper? Em C#, Helpers são geralmente classes static sem interface. Se criou uma interface para injetar via Dependency Injection (DI), o sufixo Helper não faz sentido.
+
+//Sugestões de nomes mais adequados (em ordem de preferência)
+
+//1. IErrorCodeProvider (Recomendado): É o padrão da Microsoft quando uma classe é responsável por fornecer/gerar um valor específico (Generate()) e encapsular a lógica associada a ele (como o Pattern).
+//2. IErrorCodeFormatter ou IErrorCodeStrategy: Excelente se você tiver várias implementações diferentes desta interface (ex: NumericErrorCodeStrategy, AlphanumericErrorCodeStrategy) usando o Strategy Pattern.
+//3. IErrorCodeService: Um termo neutro e seguro caso a geração do código dependa de fatores externos (como consultar uma base de dados ou configuração).

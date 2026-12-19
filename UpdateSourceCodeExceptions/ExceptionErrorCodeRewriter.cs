@@ -2,6 +2,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace UpdateSourceCodeExceptions
@@ -15,7 +16,20 @@ namespace UpdateSourceCodeExceptions
 
         #endregion
 
-        //public bool HasChanges { get; private set; }
+        #region Public Properties
+
+        public bool HasChanges
+        {
+            get
+            {
+                if (_rewriterStatistics is null)
+                    return false;
+
+                return _rewriterStatistics.HasChanges;
+            }
+        }
+
+        #endregion
 
         #region Constructors
 
@@ -28,7 +42,7 @@ namespace UpdateSourceCodeExceptions
 
         #region Public Methods
 
-  
+
         public ExceptionErrorCodeRewriterResult Process(string fullFileName, string sourceCodeContent)
         {
             return Process(fullFileName, string.Empty, sourceCodeContent);
@@ -36,9 +50,9 @@ namespace UpdateSourceCodeExceptions
 
         public ExceptionErrorCodeRewriterResult Process(string fullFileName, string rootDir, string sourceCodeContent)
         {
-            string shortFileName = Path.GetRelativePath(rootDir, fullFileName);
-
             _rewriterStatistics = new();
+
+            string shortFileName = Path.GetRelativePath(rootDir, fullFileName);
 
             if (string.IsNullOrEmpty(sourceCodeContent))
                 return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, string.Empty);
@@ -49,13 +63,12 @@ namespace UpdateSourceCodeExceptions
             SyntaxNode? newRoot = Visit(root); //this start process
             //core - End
 
-            //HasChanges = (_rewriterStatistics.UpdatedCount > 0);
-            //if (newRoot == null || !_sourceStatisticsResult.HasChanges)
-            //if (newRoot == null || ReferenceEquals(root, newRoot)) //aqui posso mudar pelas estatisticas
             string newContent = string.Empty;
-            if (_rewriterStatistics.HasChanges)
+
+            //if (newRoot == null || ReferenceEquals(root, newRoot)) //Has changes
+            if (HasChanges)
                 newContent = newRoot.ToFullString();
-            //return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, String.Empty);
+
             return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, newContent);
         }
 
@@ -138,9 +151,9 @@ namespace UpdateSourceCodeExceptions
             if (creation == null)
                 throw new ArgumentNullException(nameof(creation), "Object 'creation' syntax node cannot be null.");
 
-                int lineNumber = parentThrowNode.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                string parentExpr = parentThrowNode.ToFullString();
-                string newErrorCode = string.Empty;
+            int lineNumber = parentThrowNode.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+            string parentExpr = parentThrowNode.ToFullString();
+            string newErrorCode = string.Empty;
 
             // Case 1: Empty constructor -> throw new(); or throw new Exception();
             if (creation.ArgumentList == null || creation.ArgumentList.Arguments.Count == 0)
@@ -152,12 +165,12 @@ namespace UpdateSourceCodeExceptions
                 ArgumentListSyntax newArgList = SyntaxFactory.ArgumentList(
                     SyntaxFactory.SingletonSeparatedList(newArg));
 
-                    //Statistics OK
-                    string newExpr = newExpression.ToFullString();
-                    //string creationExpr = creation.ToFullString();
-                    _rewriterStatistics?.AddUpdated(lineNumber, parentExpr, newErrorCode, string.Empty, newExpr);
+                //Statistics
+                string newExpr = newExpression.ToFullString();
+                //string creationExpr = creation.ToFullString();
+                StatisticsAddUpdated(lineNumber, parentExpr, newErrorCode, string.Empty, newExpr);
 
-                    return creation.WithArgumentList(newArgList);
+                return creation.WithArgumentList(newArgList);
             }
 
             SeparatedSyntaxList<ArgumentSyntax> args = creation.ArgumentList.Arguments;
@@ -168,7 +181,8 @@ namespace UpdateSourceCodeExceptions
             if (_errorCodeProvider.IsMatch(exprText))
             {
                 //Statistics
-                _rewriterStatistics?.AddSkipped(lineNumber, parentExpr);
+                StatisticsAddSkipped(lineNumber, parentExpr);
+                //_rewriterStatistics?.AddSkipped(lineNumber, parentExpr);
                 return creation;
             }
 
@@ -183,10 +197,10 @@ namespace UpdateSourceCodeExceptions
             SeparatedSyntaxList<ArgumentSyntax> updatedArgs = args.Replace(firstArg, updatedFirstArg);
             ArgumentListSyntax updatedArgList = creation.ArgumentList.WithArguments(updatedArgs);
 
-             //Statistics OK
-             _rewriterStatistics?.AddUpdated(lineNumber, parentExpr, newErrorCode, exprText, updatedExprText);
+            //Statistics
+            StatisticsAddUpdated(lineNumber, parentExpr, newErrorCode, exprText, updatedExprText);
 
-             return creation.WithArgumentList(updatedArgList);
+            return creation.WithArgumentList(updatedArgList);
         }
 
         //private BaseObjectCreationExpressionSyntax RewriteObjectCreationV1(BaseObjectCreationExpressionSyntax creation)
@@ -247,6 +261,18 @@ namespace UpdateSourceCodeExceptions
             // Case 3: Code appears before the first quote (e.g., Function() + "=Alfa")
             return $"\"{errorCode}\" + {expression.TrimStart()}";
 
+        }
+
+        public void StatisticsAddUpdated(int lineNumber, string exprTextParent, string errorCode, string exprTextBefore, string exprTextAfter)
+        {
+            ArgumentNullException.ThrowIfNull(_rewriterStatistics);
+            _rewriterStatistics.AddUpdated(lineNumber, exprTextParent, errorCode, exprTextBefore, exprTextAfter);
+
+        }
+        public void StatisticsAddSkipped(int lineNumber, string exprTextParent)
+        {
+            ArgumentNullException.ThrowIfNull(_rewriterStatistics);
+            _rewriterStatistics.AddSkipped(lineNumber, exprTextParent);
         }
 
         #endregion
