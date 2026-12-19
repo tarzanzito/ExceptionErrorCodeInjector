@@ -367,3 +367,70 @@ class Program
 //1. IErrorCodeProvider (Recomendado): É o padrão da Microsoft quando uma classe é responsável por fornecer/gerar um valor específico (Generate()) e encapsular a lógica associada a ele (como o Pattern).
 //2. IErrorCodeFormatter ou IErrorCodeStrategy: Excelente se você tiver várias implementações diferentes desta interface (ex: NumericErrorCodeStrategy, AlphanumericErrorCodeStrategy) usando o Strategy Pattern.
 //3. IErrorCodeService: Um termo neutro e seguro caso a geração do código dependa de fatores externos (como consultar uma base de dados ou configuração).
+
+=============================================================
+
+
+            // 1.Operador Null - Coalescing(??)
+            //Muito comum na validação de parâmetros ou valores nulos antes de atribuir a uma variável:
+            // csharp
+            //string connectionString = config.GetConnectionString("Default")
+            //?? throw new InvalidOperationException("Connection string missing");
+
+            //2.Operador Ternário(? :)
+            //Quando o throw é um dos ramos de uma condição inline:
+            //csharp
+            //decimal discount = isVip
+            //? 0.20m
+            // : throw new UnauthorizedAccessException("User is not VIP");
+
+
+            // 3.Expression - bodied members(=>)
+            //Quando um método, propriedade ou construtor é escrito com => sem chavetas { }:
+            //csharp
+            // Em métodos de uma linha:
+            // public void NotImplementedYet() => throw new NotImplementedException("Coming soon");
+            // Em propriedades:
+            //public string UserId => _userId ?? throw new InvalidOperationException("User not loaded");
+
+
+=======================================================================
+internal sealed class ErrorCodeRegexProvider
+        private readonly struct Token
+        {
+            public string Pool { get; }
+            public int MinCount { get; }
+            public int MaxCount { get; }
+
+            public Token(string pool, int minCount, int maxCount)
+            {
+                Pool = pool;
+                MinCount = minCount;
+                MaxCount = maxCount;
+            }
+        }
+
+        private readonly struct ParseNextTokenResult
+        {
+            public string Pool { get; }
+            public int Index { get; }
+
+            public ParseNextTokenResult(string pool, int index)
+            {
+                Pool = pool;
+                Index = index;
+            }
+        };
+
+        private readonly struct QuantifierResult
+        {
+            public int NextIndex { get; }
+            public int Min { get; }
+            public int Max { get; }
+            public QuantifierResult(int nextIndex, int min, int max)
+            {
+                NextIndex = nextIndex;
+                Min = min;
+                Max = max;
+            }
+        }

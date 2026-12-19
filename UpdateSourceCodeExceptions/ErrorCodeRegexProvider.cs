@@ -10,8 +10,8 @@ namespace UpdateSourceCodeExceptions
 {
     //Function requested via IA with personal updates...
     //
-    //NOTEe-01: Random() - .NET docs.
-    //- ' = new Random()' This seems like a terrible idea, considering the multi-thread. So, use " = Random.Shared" instead.
+    //Note-01: Random() - .NET docs.
+    //'x = new Random()' This seems like a terrible idea, considering the multi-thread. So, use "x = Random.Shared" instead.
     //
     //Patterns
     //----------------------------------------------------------------------------
@@ -37,9 +37,9 @@ namespace UpdateSourceCodeExceptions
         #region Constants
 
         private const string Digits = "0123456789";
-        private const string LargeLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; //original inclue '_' at end
-        private const string SmallLetters = "abcdefghijklmnopqrstuvwxyz"; //original inclue '_' at end
-        private const string AllLetters = LargeLetters + SmallLetters + Digits; //original inclue '_' at end
+        private const string LargeLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; //original include '_' at end
+        private const string SmallLetters = "abcdefghijklmnopqrstuvwxyz"; //original include '_' at end
+        private const string AllLetters = LargeLetters + SmallLetters + Digits; //original include '_' at end
         private const string NonWordChars = "!\"#$%&'()*+,-./:;<=>?@[\\]^`{|}~ ";
         private const string NonDigits = AllLetters + NonWordChars;
 

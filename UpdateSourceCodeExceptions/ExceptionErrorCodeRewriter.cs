@@ -1,9 +1,8 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System;
+using System.IO;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using System;
-using System.Collections.Generic;
-using System.IO;
 
 namespace UpdateSourceCodeExceptions
 {
@@ -60,7 +59,7 @@ namespace UpdateSourceCodeExceptions
             //core - Ini
             SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceCodeContent);
             SyntaxNode root = tree.GetRoot();
-            SyntaxNode? newRoot = Visit(root); //this start process
+            SyntaxNode? newRoot = Visit(root); //note: this start process
             //core - End
 
             string newContent = string.Empty;
@@ -115,29 +114,6 @@ namespace UpdateSourceCodeExceptions
                 Console.WriteLine(ex.Message);
                 return null;
             }
-
-
-            // 1.Operador Null - Coalescing(??)
-            //Muito comum na validação de parâmetros ou valores nulos antes de atribuir a uma variável:
-            // csharp
-            //string connectionString = config.GetConnectionString("Default")
-            //?? throw new InvalidOperationException("Connection string missing");
-
-            //2.Operador Ternário(? :)
-            //Quando o throw é um dos ramos de uma condição inline:
-            //csharp
-            //decimal discount = isVip
-            //? 0.20m
-            // : throw new UnauthorizedAccessException("User is not VIP");
-
-
-            // 3.Expression - bodied members(=>)
-            //Quando um método, propriedade ou construtor é escrito com => sem chavetas { }:
-            //csharp
-            // Em métodos de uma linha:
-            // public void NotImplementedYet() => throw new NotImplementedException("Coming soon");
-            // Em propriedades:
-            //public string UserId => _userId ?? throw new InvalidOperationException("User not loaded");
         }
 
         #endregion
@@ -145,15 +121,15 @@ namespace UpdateSourceCodeExceptions
         #region Private Methods
 
         private BaseObjectCreationExpressionSyntax RewriteObjectCreation(
-     SyntaxNode parentThrowNode,
-     BaseObjectCreationExpressionSyntax creation)
+            SyntaxNode parentThrowNode,
+            BaseObjectCreationExpressionSyntax creation)
         {
             if (creation == null)
                 throw new ArgumentNullException(nameof(creation), "Object 'creation' syntax node cannot be null.");
 
             int lineNumber = parentThrowNode.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             string parentExpr = parentThrowNode.ToFullString();
-            string newErrorCode = string.Empty;
+            string newErrorCode;
 
             // Case 1: Empty constructor -> throw new(); or throw new Exception();
             if (creation.ArgumentList == null || creation.ArgumentList.Arguments.Count == 0)
@@ -182,7 +158,7 @@ namespace UpdateSourceCodeExceptions
             {
                 //Statistics
                 StatisticsAddSkipped(lineNumber, parentExpr);
-                //_rewriterStatistics?.AddSkipped(lineNumber, parentExpr);
+
                 return creation;
             }
 
@@ -203,48 +179,6 @@ namespace UpdateSourceCodeExceptions
             return creation.WithArgumentList(updatedArgList);
         }
 
-        //private BaseObjectCreationExpressionSyntax RewriteObjectCreationV1(BaseObjectCreationExpressionSyntax creation)
-        //{
-        //    if (creation == null)
-        //        throw new ArgumentNullException(nameof(creation), "Object 'creation' syntax node cannot be null.");
-
-        //    var args = creation.ArgumentList?.Arguments ?? default;
-
-        //    string newErrorCode;
-        //    // Case 1: Empty constructor -> throw new(); or throw new Exception();
-        //    if (args.Count == 0)
-        //    {
-        //        newErrorCode = _errorCodeProvider.Generate();
-
-        //        var newArg = SyntaxFactory.Argument(
-        //            SyntaxFactory.ParseExpression($"\"{newErrorCode}\""));
-        //        //_sourceStatisticsResult.add
-
-        //        ArgumentListSyntax newArgList = SyntaxFactory.ArgumentList(
-        //            SyntaxFactory.SingletonSeparatedList(newArg));
-
-        //        return creation.WithArgumentList(newArgList);
-        //    }
-
-        //    var firstArg = args[0];
-        //    string exprText = firstArg.Expression.ToFullString();
-
-        //    if (_errorCodeProvider.IsMatch(exprText)) // Adjust to your validation method name
-        //        return creation; // Already has a valid code -> do nothing and don't consume a new code
-
-        //    newErrorCode = _errorCodeProvider.Generate();
-
-        //    // Case 2: Has arguments -> modify only the first argument
-        //    string updatedExprText = PrependErrorCodeToExpression(exprText, newErrorCode);
-        //    var updatedExpression = SyntaxFactory.ParseExpression(updatedExprText)
-        //        .WithTriviaFrom(firstArg.Expression);
-
-        //    var updatedArgs = args.Replace(firstArg, firstArg.WithExpression(updatedExpression));
-        //    var updatedArgList = creation.ArgumentList!.WithArguments(updatedArgs);
-
-        //    return creation.WithArgumentList(updatedArgList);
-        //}
-
         private static string PrependErrorCodeToExpression(string expression, string errorCode)
         {
             int quoteIndex = expression.IndexOf('"');
@@ -263,13 +197,14 @@ namespace UpdateSourceCodeExceptions
 
         }
 
-        public void StatisticsAddUpdated(int lineNumber, string exprTextParent, string errorCode, string exprTextBefore, string exprTextAfter)
+        private void StatisticsAddUpdated(int lineNumber, string exprTextParent, string errorCode, string exprTextBefore, string exprTextAfter)
         {
             ArgumentNullException.ThrowIfNull(_rewriterStatistics);
             _rewriterStatistics.AddUpdated(lineNumber, exprTextParent, errorCode, exprTextBefore, exprTextAfter);
 
         }
-        public void StatisticsAddSkipped(int lineNumber, string exprTextParent)
+        
+        private void StatisticsAddSkipped(int lineNumber, string exprTextParent)
         {
             ArgumentNullException.ThrowIfNull(_rewriterStatistics);
             _rewriterStatistics.AddSkipped(lineNumber, exprTextParent);
