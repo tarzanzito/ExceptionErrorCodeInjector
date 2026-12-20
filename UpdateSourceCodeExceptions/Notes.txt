@@ -1,3 +1,12 @@
+----------------------------------------------
+Warnings I ignore. I don't go along with them.
+----------------------------------------------
+IDE0028	- Collection initialization can be simplified
+IDE0066	- Use 'switch' expression
+IDE0290	- Use primary constructor
+IDE0071	- Interpolation can be simplified
+IDE0057	- Substring can be simplified
+
 
 ## ADR: Acesso direto a *Fields* em métodos privados
 
@@ -434,3 +443,19 @@ internal sealed class ErrorCodeRegexProvider
                 Max = max;
             }
         }
+
+        //private static void RewriteSourceFile2(SourceFileData sourceFileData)
+        //{
+        //if (sourceFileData.StringBuilder == null) return;
+
+        //using StreamWriter streamWriter = new(sourceFileData.FileName, append: false, sourceFileData.Encoding);
+
+        //char[] buffer = new char[4096];
+
+        //for (int i = 0; i < sourceFileData.StringBuilder.Length; i += buffer.Length)
+        //{
+        //    int blockSize = Math.Min(buffer.Length, sourceFileData.StringBuilder.Length - i);
+        //    sourceFileData.StringBuilder.CopyTo(i, buffer, 0, blockSize);
+        //    streamWriter.Write(buffer, 0, blockSize);
+        //}
+        //}
