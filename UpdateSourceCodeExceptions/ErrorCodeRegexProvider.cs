@@ -3,34 +3,64 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 
+//This class and its methods were requested via AI and finalized with personal updates...
 //Programming without a "functional paradigm" (and 'prop drilling' / "intermediary" parameters).
 //Architectural decision: Accessing fields. (*versus* passing parameters in private methods)
-//
+
 namespace UpdateSourceCodeExceptions
 {
-    //Function requested via IA with personal updates...
-    //
-    //Note-01: Random() - .NET docs.
-    //'x = new Random()' This seems like a terrible idea, considering the multi-thread. So, use "x = Random.Shared" instead.
-    //
-    //Patterns
-    //----------------------------------------------------------------------------
-    // Shortcut - Meaning in general Regex                       - Equivalent
-    // \d         Digits (numbers)                                 [0-9]
-    // \w         Word characters (letters, numbers, and _)        [A-Za-z0-9_]
-    // \s         Whitespace (space, tab, line break)              [ \t\r\n]
-    // \D         Everything except a digit                        [^0-9]
-    // \W         Everything except word characters                [^A-Za-z0-9_]
-    // \S         Everything except whitespace                     [^ \t\r\n]
-    //----------------------------------------------------------------------------
-    //
+    #region Notes
+    /*
+     * Note-01: Random() - .NET docs.
+     * 'x = new Random()' This seems like a terrible idea, considering the multi-thread. So, use "x = Random.Shared" instead.
+     *
+     * 
+     * Note-02: Patterns (about)
+     * -------------------------------------------------------------------------
+     * Shortcut - Meaning in general Regex                       - Equivalent
+     * \d         Digits (numbers)                                 [0-9]
+     * \w         Word characters (letters, numbers, and _)        [A-Za-z0-9_]
+     * \s         Whitespace (space, tab, line break)              [ \t\r\n]
+     * \D         Everything except a digit                        [^0-9]
+     * \W         Everything except word characters                [^A-Za-z0-9_]
+     * \S         Everything except whitespace                     [^ \t\r\n]
+     * --------------------------------------------------------------------------
+     *
+     *     
+     * Note-03 ON REGEX ANCHORS (^ and $)
+     * -------------------------------------------------------------------------
+     * 1. WITH ^ and $  ->  @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$"
+     *    Validates the ENTIRE string (exact match).
+     *    - "[ERR-P7S5O]"        -> TRUE
+     *    - "[ERR-P7S5O] error"  -> FALSE (contains extra text at the end)
+     *    - "Log: [ERR-P7S5O]"   -> FALSE (contains extra text at the beginning)
+     *
+     * 2. WITHOUT ^ and $  ->  @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]"
+     *    Searches for the pattern ANYWHERE in the string (Contains).
+     *    - "[ERR-P7S5O]"        -> TRUE
+     *    - "[ERR-P7S5O] error"  -> TRUE
+     *    - "Log: [ERR-P7S5O]"   -> TRUE
+     *
+     * 3. WITH ^ ONLY  ->  @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]"
+     *    Requires the string to START with the pattern (StartsWith), but allows text afterward.
+     *    - "[ERR-P7S5O] error"  -> TRUE
+     *    - "Log: [ERR-P7S5O]"   -> FALSE
+     *
+     * 4. WITH $ ONLY  ->  @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$"
+     *    Requires the string to END with the pattern (EndsWith), but allows text beforehand. *    - "Log: [ERR-P7S5O]"   -> TRUE
+     *    - "[ERR-P7S5O]"        -> TRUE
+     *    - "[ERR-P7S5O] erro"   -> FALSE (does not end with the pattern)
+     * -------------------------------------------------------------------------
+     */
+    #endregion
+
     internal sealed class ErrorCodeRegexProvider : IErrorCodeProvider
     {
         #region Nested Structs
 
         private readonly record struct Token(string Pool, int MinCount, int MaxCount);
-        private readonly record struct ParseNextTokenResult(string Pool, int Index);
-        private readonly record struct QuantifierResult(int NextIndex, int Min, int Max);
+        private readonly record struct NextToken(string Pool, int Index);
+        private readonly record struct Quantifier(int NextIndex, int Min, int Max);
 
         #endregion
 
@@ -54,21 +84,17 @@ namespace UpdateSourceCodeExceptions
         #endregion
 
         #region Public Properties
-
-        public string Pattern { get; }
-
         #endregion
 
-        #region Constructors
+        #region Public Constructors
 
         public ErrorCodeRegexProvider(string regexPattern)
         {
             if (string.IsNullOrEmpty(regexPattern))
                 throw new ArgumentException($"Argument: '{nameof(regexPattern)}' is null or empty.");
-         
-            Pattern = regexPattern;
-            _regex = new Regex(regexPattern, RegexOptions.Compiled); //can throw exceptions !
-            _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
+
+            _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$'); //must be removed for use in ParseQuantifier
+            _regex = new Regex(_cleanPattern, RegexOptions.Compiled); //see Note-03
 
             CompileTokens();
         }
@@ -135,24 +161,28 @@ namespace UpdateSourceCodeExceptions
 
             while (index < _cleanPattern.Length)
             {
-                //Console.WriteLine($"CompileTokens(): cleanPattern='{cleanPattern}', index={index})");
+#if DEBUG
+                Console.WriteLine($"CompileTokens(): cleanPattern='{_cleanPattern}', index={index})");
+#endif
+                NextToken parseNextToken = ParseNextToken(index);
+                index = parseNextToken.Index;
 
-                ParseNextTokenResult parseNextTokenResult = ParseNextToken(index);
-                index = parseNextTokenResult.Index;
+#if DEBUG
+                Console.WriteLine($"parseNextTokenResult: cleanPattern='{parseNextToken.Pool}', index={parseNextToken.Index})");
+#endif
 
-                //Console.WriteLine($"parseNextTokenResult: cleanPattern='{parseNextTokenResult.Pool}', index={parseNextTokenResult.Index})");
+                Quantifier quantifier = ParseQuantifier(index);
+                index = quantifier.NextIndex;
 
-                QuantifierResult quantifierResult = ParseQuantifier(index);
-                index = quantifierResult.NextIndex;
-
-                //Console.WriteLine($"QuantifierResult: NextIndex={quantifier.NextIndex}, 'Min={quantifier.Min}, Max={quantifier.Max}");
-
-                Token token = new(parseNextTokenResult.Pool, quantifierResult.Min, quantifierResult.Max);
+#if DEBUG
+                Console.WriteLine($"QuantifierResult: NextIndex={quantifier.NextIndex}, 'Min={quantifier.Min}, Max={quantifier.Max}");
+#endif
+                Token token = new(parseNextToken.Pool, quantifier.Min, quantifier.Max);
                 _tokens.Add(token);
             }
         }
 
-        private ParseNextTokenResult ParseNextToken(int index)
+        private NextToken ParseNextToken(int index)
         {
             string stringPool;
 
@@ -182,7 +212,7 @@ namespace UpdateSourceCodeExceptions
                         break;
                 }
 
-                return new ParseNextTokenResult(stringPool, index);
+                return new NextToken(stringPool, index);
             }
 
             if (current == '[')
@@ -191,24 +221,24 @@ namespace UpdateSourceCodeExceptions
                 if (endBracket == -1)
                     throw new FormatException("Unclosed '[' in regex pattern.");
 
-                string charClass = _cleanPattern.Substring(index + 1, endBracket - index - 1);
+                string charClass = _cleanPattern.Substring(index + 1, endBracket - index - 1); //string
                 index = endBracket + 1;
 
                 stringPool = ExpandCharacterClass(charClass);
 
-                return new ParseNextTokenResult(stringPool, index);
+                return new NextToken(stringPool, index);
             }
 
             index++;
             stringPool = current.ToString();
   
-            return new ParseNextTokenResult(stringPool, index);
+            return new NextToken(stringPool, index);
         }
 
-        private QuantifierResult ParseQuantifier(int index)
+        private Quantifier ParseQuantifier(int index)
         {
             if (index >= _cleanPattern.Length || _cleanPattern[index] != '{')
-                return new QuantifierResult(index, 1, 1);
+                return new Quantifier(index, 1, 1);
 
             int endBrace = _cleanPattern.IndexOf('}', index + 1);
             if (endBrace == -1)
@@ -220,7 +250,7 @@ namespace UpdateSourceCodeExceptions
             int min = int.Parse(parts[0]);
             int max = parts.Length > 1 ? int.Parse(parts[1]) : min;
 
-            return new QuantifierResult(endBrace + 1, min, max);
+            return new Quantifier(endBrace + 1, min, max);
         }
 
         #endregion

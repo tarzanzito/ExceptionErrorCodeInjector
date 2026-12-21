@@ -19,6 +19,7 @@ namespace UpdateSourceCodeExceptions
             Console.WriteLine("Process Started.");
 #if DEBUG
             args[0] = @"E:\_MEGA_DRIVE\__GitHub\__Synchronized\C_Sharp\UpdateSourceCodeExceptions\Example\";
+            //run before 'Init.bat' in folder
 #endif
             try
             {

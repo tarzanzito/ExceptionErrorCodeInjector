@@ -94,26 +94,18 @@ namespace UpdateSourceCodeExceptions
         // Handles inline expressions: x ?? throw new Exception("...");
         public override SyntaxNode? VisitThrowExpression(ThrowExpressionSyntax node)
         {
-            try
-            {
 #if DEBUG
-                Console.WriteLine($"NodeFull={node.ToFullString()}");
-                Console.WriteLine($"Node    ={node.ToString()}");
+            Console.WriteLine($"NodeFull={node.ToFullString()}");
+            Console.WriteLine($"Node    ={node.ToString()}");
 #endif
 
-                if (node.Expression is BaseObjectCreationExpressionSyntax creation)
-                {
-                    var updatedCreation = RewriteObjectCreation(node, creation);
-                    return node.WithExpression(updatedCreation);
-                }
-
-                return base.VisitThrowExpression(node);
-            }
-            catch (Exception ex)
+            if (node.Expression is BaseObjectCreationExpressionSyntax creation)
             {
-                Console.WriteLine(ex.Message);
-                return null;
+                var updatedCreation = RewriteObjectCreation(node, creation);
+                return node.WithExpression(updatedCreation);
             }
+
+            return base.VisitThrowExpression(node);
         }
 
         #endregion

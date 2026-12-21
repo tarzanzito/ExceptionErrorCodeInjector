@@ -44,8 +44,9 @@ namespace UpdateSourceCodeExceptions
             {
                 string entryName = Path.GetRelativePath(_rootDir!, fileName);
 
-                    if (!fileName.Equals(_targetZipFile, StringComparison.OrdinalIgnoreCase))
-                        _zipArchive!.CreateEntryFromFile(fileName, entryName, CompressionLevel.SmallestSize);
+                //ignore if the file found is the working ZIP file
+                if (!fileName.Equals(_targetZipFile, StringComparison.OrdinalIgnoreCase))
+                    _zipArchive!.CreateEntryFromFile(fileName, entryName, CompressionLevel.SmallestSize);
             }
 
             // Cycle through all subDirectories
