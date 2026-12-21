@@ -39,6 +39,8 @@ namespace UpdateSourceCodeExceptions
     {
         #region Public Fields
 
+        public string ShortFileName { get; init; }
+        public string FullFileName { get; init; }
         public Dictionary<int, ExceptionErrorCodeRewriterStatisticElement> Dictionary { get; } = new();
         public int UpdatedCount { get; private set; }
         public int SkippedCount { get; private set; }
@@ -52,8 +54,10 @@ namespace UpdateSourceCodeExceptions
 
         #region Public Constructors
 
-        public ExceptionErrorCodeRewriterStatistics()
+        public ExceptionErrorCodeRewriterStatistics(string shortFileName, string fullFileName)
         {
+            ShortFileName = shortFileName;
+            FullFileName = fullFileName;
         }
 
         #endregion

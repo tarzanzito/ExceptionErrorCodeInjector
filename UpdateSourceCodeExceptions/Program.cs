@@ -5,7 +5,6 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 
-
 namespace UpdateSourceCodeExceptions
 {
     internal class Program
@@ -35,9 +34,10 @@ namespace UpdateSourceCodeExceptions
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine(); //Test Only
 
-                List<ExceptionErrorCodeRewriterResult> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
+                List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessProject(argumentsData.ProjectDir, errorCodeProvider);
 
-                //TODO: show or write results
+                ExportResults(resultList);
+
             }
             catch (Exception ex)
             {
@@ -86,16 +86,16 @@ namespace UpdateSourceCodeExceptions
             _ = new Regex(codePattern); //can throw exceptions
         }
 
-        private static List<ExceptionErrorCodeRewriterResult> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
+        private static List<ExceptionErrorCodeRewriterStatistics> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider)
         {
-            List<ExceptionErrorCodeRewriterResult> list = new();
+            List<ExceptionErrorCodeRewriterStatistics> list = new();
 
             ProcessDirectory(projectDir, projectDir, errorCodeProvider, list);
 
             return list;
         }
 
-        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, List<ExceptionErrorCodeRewriterResult> list)
+        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, List<ExceptionErrorCodeRewriterStatistics> list)
         {
             // 1. Processes all .cs files in the current Directory
             string[] fileArray = Directory.GetFiles(currentDir, "*.cs");
@@ -104,8 +104,8 @@ namespace UpdateSourceCodeExceptions
                 if (fullFileName.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                ExceptionErrorCodeRewriterResult result = ProcessFile(fullFileName, rootDir, errorCodeProvider);
-                list.Add(result);
+                ExceptionErrorCodeRewriterStatistics statistics = ProcessFile(fullFileName, rootDir, errorCodeProvider);
+                list.Add(statistics);
             }
 
             // 2. Recursively traverses subdirectories
@@ -126,7 +126,7 @@ namespace UpdateSourceCodeExceptions
             }
         }
 
-        private static ExceptionErrorCodeRewriterResult ProcessFile(string fullFileName, string rootDir, IErrorCodeProvider errorCodeProvider)
+        private static ExceptionErrorCodeRewriterStatistics ProcessFile(string fullFileName, string rootDir, IErrorCodeProvider errorCodeProvider)
         {
             //1. First - Backup file 
             File.Copy(fullFileName, $"{fullFileName}.back", true);
@@ -146,7 +146,7 @@ namespace UpdateSourceCodeExceptions
                 RewriteSourceFile(targetFileData);
             }
 
-            return result;
+            return result.Statistics;
         }
 
         private static SourceFileData ReadSourceFile(string fullFileName)
@@ -188,6 +188,35 @@ namespace UpdateSourceCodeExceptions
 
              using ZipBuilder zipBuilder = new();
             zipBuilder.Compress(rootDir, targetZipFile, "bin, obj, .git, .vs");
+        }
+
+        private static void ExportResults(List<ExceptionErrorCodeRewriterStatistics> statisticList)
+        {
+            using var writer = File.CreateText("e:\\output.txt");
+
+            foreach (ExceptionErrorCodeRewriterStatistics item in statisticList)
+            {
+                //result.ShortFileName
+                writer.WriteLine("SoureCode:");
+                writer.WriteLine($"Name:{item.ShortFileName}");
+                writer.WriteLine($"FullNameitem:{item.FullFileName}");
+                writer.WriteLine($"Ex. Updated:{item.UpdatedCount}");
+                writer.WriteLine($"Ex. Skipped:{item.SkippedCount}");
+                writer.WriteLine($".");
+
+                foreach (KeyValuePair<int, ExceptionErrorCodeRewriterStatisticElement> elem in item.Dictionary)
+                {
+                    writer.WriteLine($"  Line changed:{elem.Key}");
+                    writer.WriteLine($"    ErrorCode:{elem.Value.ErrorCode}");
+                    writer.WriteLine($"    Updated:[{elem.Value.Updated}]");
+                    writer.WriteLine($"    Parent:[{elem.Value.ExpressionTextParent}]");
+                    writer.WriteLine($"    Before:[{elem.Value.ExpressionTextBefore}]");
+                    writer.WriteLine($"    After :[{elem.Value.ExpressionTextAfter}]");
+                    writer.WriteLine("");
+                }
+                writer.WriteLine($"...");
+
+            }
         }
     }
 }

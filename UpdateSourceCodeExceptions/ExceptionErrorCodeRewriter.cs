@@ -49,12 +49,12 @@ namespace UpdateSourceCodeExceptions
 
         public ExceptionErrorCodeRewriterResult Process(string fullFileName, string rootDir, string sourceCodeContent)
         {
-            _rewriterStatistics = new();
-
             string shortFileName = Path.GetRelativePath(rootDir, fullFileName);
 
+            _rewriterStatistics = new(shortFileName, fullFileName);
+
             if (string.IsNullOrEmpty(sourceCodeContent))
-                return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, string.Empty);
+                return new ExceptionErrorCodeRewriterResult(_rewriterStatistics, string.Empty);
 
             //core - Ini
             SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceCodeContent);
@@ -68,7 +68,7 @@ namespace UpdateSourceCodeExceptions
             if (HasChanges)
                 newContent = newRoot.ToFullString();
 
-            return new ExceptionErrorCodeRewriterResult(shortFileName, fullFileName, _rewriterStatistics, newContent);
+            return new ExceptionErrorCodeRewriterResult(_rewriterStatistics, newContent);
         }
 
         #endregion
