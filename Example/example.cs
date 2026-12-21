@@ -9,7 +9,7 @@ namespace UpdateSourceCodeExceptions
 ////////////////////////////////////////////////	
 
 if (true)
-    throw new Exception  ("aa"    +   "bb"    +    FuncionX()     ,     ex        ); // aqui (importante) x
+    throw new Exception  ("aa"    +   "bb"    +    FuncionX()     ,     ex        );
 
 	
 	
