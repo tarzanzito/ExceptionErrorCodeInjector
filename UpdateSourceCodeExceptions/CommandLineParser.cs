@@ -5,42 +5,6 @@ namespace UpdateSourceCodeExceptions
 {
     //Negotiated with Gemini AI
 
-    internal sealed class CommandLineOptions
-    {
-        public DirectoryInfo ProjectFolder { get; init; }
-        public string CodePattern { get; init; }
-        public bool BackupFiles { get; init; }
-        public bool BackupZip { get; init; }
-        public FileInfo? BackupZipFile { get; init; }
-        public FileInfo? StatisticsFile { get; init; }
-        public bool OutputStatistics { get; init; }
-
-        public CommandLineOptions(DirectoryInfo projectFolder, string codePattern, bool backupFiles, FileInfo? backupZipFile, FileInfo? statisticsFile)
-        {
-            if (projectFolder == null)
-                throw new ArgumentNullException("'ProjectFolder' is null.");
-
-            if (!projectFolder.Exists)
-                throw new DirectoryNotFoundException($"Folder does not exist: [{projectFolder.FullName}]");
-
-            if (backupZipFile != null)
-            {
-                DirectoryInfo? zipDirectory = backupZipFile.Directory;
-                if (zipDirectory == null || !zipDirectory.Exists)
-                    throw new DirectoryNotFoundException($"Destination folder for ZIP file does not exist: [{backupZipFile.FullName}");
-            }
-
-            ProjectFolder = projectFolder;
-            CodePattern = codePattern;
-            BackupFiles = backupFiles;
-            BackupZipFile = backupZipFile;
-            StatisticsFile = statisticsFile;
-
-            BackupZip = backupZipFile != null;
-            OutputStatistics = StatisticsFile != null;
-        }
-    }
-
     internal static class CommandLineParser
     {
         private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
@@ -69,7 +33,7 @@ namespace UpdateSourceCodeExceptions
 
                 DirectoryInfo rootFolder = new DirectoryInfo(Path.GetFullPath(rootFolderPath));
                 if (!rootFolder.Exists)
-                    throw new ArgumentException($"'ProjectFolder' folder does not exist: [{rootFolder.FullName}]");
+                    throw new ArgumentException($"'RootFolder' folder does not exist: [{rootFolder.FullName}]");
 
 
                 string codePattern = DefaultErrorCodePattern;
@@ -87,10 +51,11 @@ namespace UpdateSourceCodeExceptions
                            throw new ArgumentException($"Missing pattern value after [{current}].");
 
                         i++;
-                        if (string.IsNullOrWhiteSpace(args[i]))
-                            throw new ArgumentException($"Pattern value after [{current}] cannot be empty.");
+                        // if (string.IsNullOrWhiteSpace(args[i]))
+                        //    throw new ArgumentException($"Pattern value after [{current}] cannot be empty.");
+                        if (!string.IsNullOrWhiteSpace(args[i]))
+                            codePattern = args[i];
 
-                        codePattern = args[i];
                         continue;
                     }
 

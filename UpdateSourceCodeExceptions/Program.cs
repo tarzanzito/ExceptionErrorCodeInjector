@@ -13,33 +13,34 @@ namespace UpdateSourceCodeExceptions
         private static readonly Encoding DefaultEncoding = Encoding.UTF8;
 
         //CommandLine
-        //BackupConsoleApp.exe "C:\Data" --code-pattern "*.cs" --backup-files --backup-zip-file "C:\Backups\data.zip" --statistic-file "C:\Backups\stats.txt"
+        //BackupConsoleApp.exe "C:\Data" --code-pattern "*.cs" --backup-files --backup-zip-file "C:\Backups\data.zip" --statistic-file "C:\Backups\stats.json"
         //BackupConsoleApp.exe "C:\Data" -p "*.cs" -f -z "C:\Backups\data.zip" -s "C:\Backups\stats.txt"
+
         public static int Main(string[] args)
         {
-            Console.WriteLine("Process Started.");
+            Console.WriteLine("Process Started.\n");
 #if DEBUG
-            args[0] = @"E:\_MEGA_DRIVE\__GitHub\__Synchronized\C_Sharp\UpdateSourceCodeExceptions\Example\";
+            // args[0] = @"E:\_MEGA_DRIVE\__GitHub\__Synchronized\C_Sharp\UpdateSourceCodeExceptions\Example\";
             //run before 'Init.bat' in folder
 #endif
             try
             {
                 CommandLineOptions commandLineOptions = ValidateCommandLine(args);
 
-                Console.WriteLine($"Project to process: [{commandLineOptions.ProjectFolder}]");
-                Console.WriteLine($"CodePattern to apply: '{commandLineOptions.CodePattern}'");
+                DisplayCommandLine(commandLineOptions);
 
                 if (commandLineOptions.BackupZip)
-                    CreateZipFileBackup(commandLineOptions.ProjectFolder, commandLineOptions.BackupZipFile);
+                    CreateZipFileBackup(commandLineOptions.RootFolder, commandLineOptions.BackupZipFile);
 
                 IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(commandLineOptions.CodePattern);
 
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine(); //Test Only
 
-                List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessProject(commandLineOptions, errorCodeProvider);
+                List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessRootFolder(commandLineOptions, errorCodeProvider);
 
-                ExportResults(resultList);
+                if (commandLineOptions.OutputStatistics)
+                    ExportResults(commandLineOptions.StatisticsFile, resultList);
 
             }
             catch (Exception ex)
@@ -49,7 +50,7 @@ namespace UpdateSourceCodeExceptions
                 return 1;
             }
 
-            Console.WriteLine("Process Finished.");
+            Console.WriteLine("\nProcess Finished.");
 
             return 0;
         }
@@ -109,11 +110,12 @@ namespace UpdateSourceCodeExceptions
             _ = new Regex(codePattern); //can throw exceptions
         }
 
-        private static List<ExceptionErrorCodeRewriterStatistics> ProcessProject(string projectDir, IErrorCodeProvider errorCodeProvider, bool backupFiles)
+        private static List<ExceptionErrorCodeRewriterStatistics> ProcessRootFolder(CommandLineOptions commandLineOptions, IErrorCodeProvider errorCodeProvider)
         {
             List<ExceptionErrorCodeRewriterStatistics> list = new();
 
-            ProcessDirectory(projectDir, projectDir, errorCodeProvider, list, backupFiles);
+            string rootFolder = commandLineOptions.RootFolder.FullName;
+            ProcessDirectory(rootFolder, rootFolder, errorCodeProvider, list, commandLineOptions.BackupFiles);
 
             return list;
         }
@@ -213,19 +215,25 @@ namespace UpdateSourceCodeExceptions
             //if (fileInfo.Exists)
             //    fileInfo.Delete(); 
 
-             using ZipBuilder zipBuilder = new();
+            using ZipBuilder zipBuilder = new();
             zipBuilder.Compress(projectFolder, fileInfo, "bin, obj, .git, .vs");
         }
 
-        private static void ExportResults(List<ExceptionErrorCodeRewriterStatistics> statisticList)
+        private static void ExportResults(FileInfo fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
         {
-            //Object temp = new
+            if (fileInfo == null)
+                throw new NullReferenceException($"{nameof(fileInfo)} is null.");
+
+            if (fileInfo.Exists)
+                fileInfo.Delete();
+
+            //Object topLevel = new
             //{
             //    Name = "RewriterReport",
             //    StatisticList = statisticList
             //};
 
-            JsonSerializerOptions opcoes = new() 
+            JsonSerializerOptions options = new()
             {
                 WriteIndented = true,
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -233,15 +241,15 @@ namespace UpdateSourceCodeExceptions
 
             // 1. Serializa diretamente para bytes UTF-8 (sem BOM) usando o Source Generator
             //byte[] utf8Bytes = JsonSerializer.SerializeToUtf8Bytes(statisticList, opcoes);
-    
-            string jsonString = JsonSerializer.Serialize(statisticList, opcoes);
-            File.WriteAllText("e:\\utilizador.json", jsonString);
+
+            string jsonString = JsonSerializer.Serialize(statisticList, options);
+            File.WriteAllText(fileInfo.FullName, jsonString);
 
             //2. 100% garantido sem BOM em qualquer versão do .NET:
             //File.WriteAllText("e:\\utilizador.json", jsonString, new System.Text.UTF8Encoding(false));
 
 
-            using var writer = File.CreateText("e:\\output.txt");
+            using var writer = File.CreateText($"{fileInfo.FullName}.txt");
 
             foreach (ExceptionErrorCodeRewriterStatistics item in statisticList)
             {
@@ -266,6 +274,18 @@ namespace UpdateSourceCodeExceptions
                 writer.WriteLine($"...");
 
             }
+        }
+
+        private static void DisplayCommandLine(CommandLineOptions commandLineOptions)
+        {
+            Console.WriteLine($"Root Folder to process : [{commandLineOptions.RootFolder}]");
+            Console.WriteLine($"Code Pattern to apply  : '{commandLineOptions.CodePattern}'");
+            Console.WriteLine($"Back each file before  : '{commandLineOptions.BackupFiles}'");
+            Console.WriteLine($"Back to zip file before: '{commandLineOptions.BackupZip}'");
+            Console.WriteLine($"Back zip file name     : '{commandLineOptions.BackupZipFile}'");
+            Console.WriteLine($"OutputStatistics       : '{commandLineOptions.OutputStatistics}'");
+            Console.WriteLine($"Statistics file name   : '{commandLineOptions.StatisticsFile}'");
+            Console.WriteLine("");
         }
     }
 }
