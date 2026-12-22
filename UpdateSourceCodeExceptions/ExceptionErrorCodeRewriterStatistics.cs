@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace UpdateSourceCodeExceptions
 {
@@ -41,7 +42,9 @@ namespace UpdateSourceCodeExceptions
 
         public string ShortFileName { get; init; }
         public string FullFileName { get; init; }
-        public Dictionary<int, ExceptionErrorCodeRewriterStatisticElement> Dictionary { get; } = new();
+
+        //[JsonPropertyName("StatisticElements")]
+        public Dictionary<int, ExceptionErrorCodeRewriterStatisticElement> StatisticDict { get; } = new();
         public int UpdatedCount { get; private set; }
         public int SkippedCount { get; private set; }
 
@@ -67,14 +70,14 @@ namespace UpdateSourceCodeExceptions
         public void AddUpdated(int lineNumber, string exprTextParent, string errorCode, string exprTextBefore, string exprTextAfter)
         {
             ExceptionErrorCodeRewriterStatisticElement element = new(exprTextParent,true, errorCode, exprTextBefore, exprTextAfter);
-            Dictionary.Add(lineNumber, element);
+            StatisticDict.Add(lineNumber, element);
             UpdatedCount++;
         }
 
         public void AddSkipped(int lineNumber, string exprTextTextParent)
         {
             ExceptionErrorCodeRewriterStatisticElement element = new(exprTextTextParent, false, string.Empty, string.Empty, string.Empty);
-            Dictionary.Add(lineNumber, element);
+            StatisticDict.Add(lineNumber, element);
             SkippedCount++;
         }
 

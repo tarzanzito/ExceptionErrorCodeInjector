@@ -8,7 +8,7 @@ namespace UpdateSourceCodeExceptions
     internal class ZipBuilder : IDisposable
     {
         private string? _rootDir;
-        private string? _targetZipFile;
+        private string? _ZipFileName;
 
         private ZipArchive? _zipArchive;
         private bool _disposed = false;
@@ -17,24 +17,28 @@ namespace UpdateSourceCodeExceptions
 
         //VisualStudio C#: "bin, obj, .git, .vs"
 
-        public void Compress(string rootDir, string targetZipFile, string ignoredDirectories)
+        public void Compress(DirectoryInfo projectFolder, FileInfo fileInfo, string ignoredDirectories)
         {
             _zipArchive?.Dispose();
 
-            if (!Directory.Exists(rootDir))
-                throw new DirectoryNotFoundException($"Root Dir not exist. [{rootDir}]");
+            if (!projectFolder.Exists)
+                throw new DirectoryNotFoundException($"'ProjectFolder' folder not exist. [{projectFolder.FullName}]");
 
             _ignoredDirectoriesArray = ignoredDirectories.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-            if (File.Exists(targetZipFile))
-                File.Delete(targetZipFile);
+            if (fileInfo.Exists)
+                fileInfo.Delete();
 
-            _rootDir = Path.GetFullPath(rootDir);
-            _targetZipFile = Path.GetFullPath(targetZipFile);
+            //_rootDir = Path.GetFullPath(rootDir);
+            _rootDir = projectFolder.FullName;
+            //_targetZipFile = Path.GetFullPath(fileInfo.FullName);
+            _ZipFileName = fileInfo.FullName;
 
-            _zipArchive = ZipFile.Open(targetZipFile, ZipArchiveMode.Create);
+            _zipArchive = ZipFile.Open(fileInfo.FullName, ZipArchiveMode.Create);
+            //_zipArchive = ZipFile.Open(targetZipFile, ZipArchiveMode.Create);
 
-            AddDirectory(rootDir);
+
+            AddDirectory(_rootDir);
         }
 
         private void AddDirectory(string currentDir)
@@ -45,7 +49,7 @@ namespace UpdateSourceCodeExceptions
                 string entryName = Path.GetRelativePath(_rootDir!, fileName);
 
                 //ignore if the file found is the working ZIP file
-                if (!fileName.Equals(_targetZipFile, StringComparison.OrdinalIgnoreCase))
+                if (!fileName.Equals(_ZipFileName, StringComparison.OrdinalIgnoreCase))
                     _zipArchive!.CreateEntryFromFile(fileName, entryName, CompressionLevel.SmallestSize);
             }
 
