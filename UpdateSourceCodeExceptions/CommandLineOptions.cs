@@ -12,8 +12,8 @@ namespace UpdateSourceCodeExceptions
         public bool BackupFiles { get; init; }
         public bool BackupZip { get; init; }
         public FileInfo? BackupZipFile { get; init; }
-        public FileInfo? StatisticsFile { get; init; }
         public bool OutputStatistics { get; init; }
+        public FileInfo? StatisticsFile { get; init; }
 
         public CommandLineOptions(DirectoryInfo rootFolder, string codePattern, bool backupFiles, FileInfo? backupZipFile, FileInfo? statisticsFile)
         {

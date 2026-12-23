@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -19,26 +20,28 @@ namespace UpdateSourceCodeExceptions
         public static int Main(string[] args)
         {
             Console.WriteLine("Process Started.\n");
-#if DEBUG
-            // args[0] = @"E:\_MEGA_DRIVE\__GitHub\__Synchronized\C_Sharp\UpdateSourceCodeExceptions\Example\";
-            //run before 'Init.bat' in folder
-#endif
+
             try
             {
+                //Validations
                 CommandLineOptions commandLineOptions = ValidateCommandLine(args);
 
                 DisplayCommandLine(commandLineOptions);
 
+                //Zip backups
                 if (commandLineOptions.BackupZip)
                     CreateZipFileBackup(commandLineOptions.RootFolder, commandLineOptions.BackupZipFile);
 
+                //ErrorCodeProvider
                 IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(commandLineOptions.CodePattern);
 
                 //string errCode = errorCodeRegexHelper.Generate();  //Test Only
                 //Tests.TestsFor_ProcessLine(); //Test Only
 
+                //Process
                 List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessRootFolder(commandLineOptions, errorCodeProvider);
 
+                //Statistcs
                 if (commandLineOptions.OutputStatistics)
                     ExportResults(commandLineOptions.StatisticsFile, resultList);
 
@@ -55,72 +58,19 @@ namespace UpdateSourceCodeExceptions
             return 0;
         }
 
-        private static CommandLineOptions ValidateCommandLine(string[] args)
-        {
-            CommandLineOptions options = CommandLineParser.Parse(args);
-
-            ValidateCodePattern(options.CodePattern);
-
-            return options;
-
-            //return new ArgumentsData(options.RootFolder, options.errorCodePattern, backupType);
-
-
-
-
-
-
-
-            //if (args.Length == 0 || args.Length > 3)
-            //    throw new ArgumentException("Arguments needed: $(ProjectDir), optional 'codePattern'.");
-
-            //Path.GetFullPath removes the extra "." and returns the cleaned path.
-            //string projectDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[0]));
-            //string errorCodePattern;
-            //string backupType;
-
-            //if (args.Length > 1)
-            //    errorCodePattern = args[1];
-            //else
-            //    errorCodePattern = DefaultErrorCodePattern;
-            //
-            //if (args.Length > 2)
-            //    backupType = args[2];
-            //else
-            //    backupType = string.Empty;
-
-            //ValidateProjectDirectory(projectDir);
-
-            //ValidateCodePattern(errorCodePattern);
-
-            //return new ArgumentsData(projectDir, errorCodePattern, backupType);
-
-            // Exemple: read file inside Directory project
-            //string configPath = Path.Combine(projectDir, "appsettings.json");
-        }
-
-        //private static void ValidateProjectDirectory(string projectDir)
-        //{
-        //    if (!Directory.Exists(projectDir))
-        //        throw new Exception("Project Directory not found: '$(ProjectDir)'.");
-        //}
-
-        private static void ValidateCodePattern(string codePattern)
-        {
-            _ = new Regex(codePattern); //can throw exceptions
-        }
+        #region Process
 
         private static List<ExceptionErrorCodeRewriterStatistics> ProcessRootFolder(CommandLineOptions commandLineOptions, IErrorCodeProvider errorCodeProvider)
         {
-            List<ExceptionErrorCodeRewriterStatistics> list = new();
+            List<ExceptionErrorCodeRewriterStatistics> resultList = new();
 
             string rootFolder = commandLineOptions.RootFolder.FullName;
-            ProcessDirectory(rootFolder, rootFolder, errorCodeProvider, list, commandLineOptions.BackupFiles);
+            ProcessDirectory(rootFolder, rootFolder, errorCodeProvider, commandLineOptions.BackupFiles, resultList);
 
-            return list;
+            return resultList;
         }
 
-        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, List<ExceptionErrorCodeRewriterStatistics> list, bool backupFiles)
+        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, bool backupFiles, List<ExceptionErrorCodeRewriterStatistics> resultList)
         {
             // 1. Processes all .cs files in the current Directory
             string[] fileArray = Directory.GetFiles(currentDir, "*.cs");
@@ -130,7 +80,7 @@ namespace UpdateSourceCodeExceptions
                     continue;
 
                 ExceptionErrorCodeRewriterStatistics statistics = ProcessFile(fullFileName, rootDir, errorCodeProvider, backupFiles);
-                list.Add(statistics);
+                resultList.Add(statistics);
             }
 
             // 2. Recursively traverses subdirectories
@@ -147,7 +97,7 @@ namespace UpdateSourceCodeExceptions
                     continue;
 
                 // 2.2. Recursive call to sub Directory
-                ProcessDirectory(fullDirName, rootDir, errorCodeProvider, list, backupFiles);
+                ProcessDirectory(fullDirName, rootDir, errorCodeProvider, backupFiles, resultList);
             }
         }
 
@@ -160,7 +110,7 @@ namespace UpdateSourceCodeExceptions
             //2. read file
             SourceFileData sourceFileData = ReadSourceFile(fullFileName);
 
-            //3. Process Soure Code
+            //3. Process Source Code (CORE)
             string originalSourceCode = sourceFileData.Content;
             ErrorCodeSyntaxRewriter rewriter = new(errorCodeProvider);
             ExceptionErrorCodeRewriterResult result = rewriter.Process(fullFileName, rootDir, originalSourceCode);
@@ -189,19 +139,36 @@ namespace UpdateSourceCodeExceptions
         private static void RewriteSourceFile(TargetFileData targetFileData)
         {
             File.WriteAllText(targetFileData.Name, targetFileData.Content, targetFileData.Encoding);
+        }
 
-            //if (sourceFileData.StringBuilder == null) return;
+        #endregion
 
-            //using StreamWriter streamWriter = new(sourceFileData.FileName, append: false, sourceFileData.Encoding);
+        #region Support
 
-            //char[] buffer = new char[4096];
+        private static CommandLineOptions ValidateCommandLine(string[] args)
+        {
+            CommandLineOptions options = CommandLineParser.Parse(args);
 
-            //for (int i = 0; i < sourceFileData.StringBuilder.Length; i += buffer.Length)
-            //{
-            //    int blockSize = Math.Min(buffer.Length, sourceFileData.StringBuilder.Length - i);
-            //    sourceFileData.StringBuilder.CopyTo(i, buffer, 0, blockSize);
-            //    streamWriter.Write(buffer, 0, blockSize);
-            //}
+            ValidateCodePattern(options.CodePattern);
+
+            return options;
+        }
+
+        private static void ValidateCodePattern(string codePattern)
+        {
+            _ = new Regex(codePattern); //can throw exceptions
+        }
+
+        private static void DisplayCommandLine(CommandLineOptions commandLineOptions)
+        {
+            Console.WriteLine($"Root Folder to process : [{commandLineOptions.RootFolder}]");
+            Console.WriteLine($"Code Pattern to apply  : '{commandLineOptions.CodePattern}'");
+            Console.WriteLine($"Back each file before  : '{commandLineOptions.BackupFiles}'");
+            Console.WriteLine($"Back to zip file before: '{commandLineOptions.BackupZip}'");
+            Console.WriteLine($"Back zip file name     : '{commandLineOptions.BackupZipFile}'");
+            Console.WriteLine($"OutputStatistics       : '{commandLineOptions.OutputStatistics}'");
+            Console.WriteLine($"Statistics file name   : '{commandLineOptions.StatisticsFile}'");
+            Console.WriteLine("");
         }
 
         private static void CreateZipFileBackup(DirectoryInfo projectFolder, FileInfo? fileInfo)
@@ -219,7 +186,7 @@ namespace UpdateSourceCodeExceptions
             zipBuilder.Compress(projectFolder, fileInfo, "bin, obj, .git, .vs");
         }
 
-        private static void ExportResults(FileInfo fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
+        private static void ExportResults(FileInfo? fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
         {
             if (fileInfo == null)
                 throw new NullReferenceException($"{nameof(fileInfo)} is null.");
@@ -247,9 +214,19 @@ namespace UpdateSourceCodeExceptions
 
             //2. 100% garantido sem BOM em qualquer versão do .NET:
             //File.WriteAllText("e:\\utilizador.json", jsonString, new System.Text.UTF8Encoding(false));
+        }
 
+        private static void ExportResultsTxt(FileInfo? fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
+        {
+            if (fileInfo == null)
+                throw new NullReferenceException($"{nameof(fileInfo)} is null.");
 
-            using var writer = File.CreateText($"{fileInfo.FullName}.txt");
+            string fullFileName = $"{fileInfo.FullName}.txt";
+
+            if (File.Exists(fullFileName))
+                File.Delete(fullFileName);
+
+            using var writer = File.CreateText(fullFileName);
 
             foreach (ExceptionErrorCodeRewriterStatistics item in statisticList)
             {
@@ -276,17 +253,7 @@ namespace UpdateSourceCodeExceptions
             }
         }
 
-        private static void DisplayCommandLine(CommandLineOptions commandLineOptions)
-        {
-            Console.WriteLine($"Root Folder to process : [{commandLineOptions.RootFolder}]");
-            Console.WriteLine($"Code Pattern to apply  : '{commandLineOptions.CodePattern}'");
-            Console.WriteLine($"Back each file before  : '{commandLineOptions.BackupFiles}'");
-            Console.WriteLine($"Back to zip file before: '{commandLineOptions.BackupZip}'");
-            Console.WriteLine($"Back zip file name     : '{commandLineOptions.BackupZipFile}'");
-            Console.WriteLine($"OutputStatistics       : '{commandLineOptions.OutputStatistics}'");
-            Console.WriteLine($"Statistics file name   : '{commandLineOptions.StatisticsFile}'");
-            Console.WriteLine("");
-        }
+        #endregion
     }
 }
 
