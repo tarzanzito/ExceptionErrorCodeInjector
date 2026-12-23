@@ -6,7 +6,16 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
 	<SatelliteResourceLanguages>none</SatelliteResourceLanguages>
+	<StartupObject>UpdateSourceCodeExceptions.Program</StartupObject>
+	<Version>1.0.3</Version>
+	<Authors>CandalSoft</Authors>
+	<Company>EnchantedByte</Company>
+	<ApplicationIcon>Icons\note.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Icons\note.ico" />
+  </ItemGroup>
 	
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />

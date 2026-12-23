@@ -1,11 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace UpdateSourceCodeExceptions
 {
@@ -19,7 +16,8 @@ namespace UpdateSourceCodeExceptions
 
         public static int Main(string[] args)
         {
-            Console.WriteLine("Process Started.\n");
+            AppInfo appInfo = AppInfoParser.Parse();
+            Console.WriteLine($"{appInfo.AssemblyName} (v{appInfo.Version}), by {appInfo.Company}");
 
             try
             {
@@ -46,14 +44,26 @@ namespace UpdateSourceCodeExceptions
                     ExportResults(commandLineOptions.StatisticsFile, resultList);
 
             }
-            catch (Exception ex)
+            catch (HelpCommandLineParserException)
             {
-                Console.WriteLine($"Error: {ex.Message}.");
-                Console.WriteLine($"Trace: {ex.StackTrace}.");
+                CommandLineParser.PrintHelp(appInfo.ExecutableName);
+                return 0;
+            }
+            catch (UsageCommandLineParserException ex)
+            {
+                CommandLineParser.PrintUsage(appInfo.ExecutableName);
+                Console.WriteLine($"Error: {ex.Message}\n");
                 return 1;
             }
-
-            Console.WriteLine("\nProcess Finished.");
+            catch (Exception ex)
+            {
+                Console.WriteLine("Program terminated with error. (exit code 1).\n");
+                Console.WriteLine($"Error: {ex.Message}\n");
+                Console.WriteLine($"Trace: {ex.StackTrace}\n");
+                return 1;
+            }
+            
+            Console.WriteLine("Program finished successfully (exit code: 0)");
 
             return 0;
         }
@@ -149,15 +159,15 @@ namespace UpdateSourceCodeExceptions
         {
             CommandLineOptions options = CommandLineParser.Parse(args);
 
-            ValidateCodePattern(options.CodePattern);
+            //ValidateCodePattern(options.CodePattern);
 
             return options;
         }
 
-        private static void ValidateCodePattern(string codePattern)
-        {
-            _ = new Regex(codePattern); //can throw exceptions
-        }
+        //private static void ValidateCodePattern(string codePattern)
+        //{
+        //    _ = new Regex(codePattern); //can throw exceptions
+        //}
 
         private static void DisplayCommandLine(CommandLineOptions commandLineOptions)
         {
