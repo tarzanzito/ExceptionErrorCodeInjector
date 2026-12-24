@@ -22,7 +22,7 @@ namespace UpdateSourceCodeExceptions
             try
             {
                 //Validations
-                CommandLineOptions commandLineOptions = ValidateCommandLine(args);
+                CommandLineOptions commandLineOptions = ReadCommandLine(args);
 
                 DisplayCommandLine(commandLineOptions);
 
@@ -155,11 +155,9 @@ namespace UpdateSourceCodeExceptions
 
         #region Support
 
-        private static CommandLineOptions ValidateCommandLine(string[] args)
+        private static CommandLineOptions ReadCommandLine(string[] args)
         {
             CommandLineOptions options = CommandLineParser.Parse(args);
-
-            //ValidateCodePattern(options.CodePattern);
 
             return options;
         }
