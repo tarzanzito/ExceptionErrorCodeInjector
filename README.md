@@ -29,7 +29,8 @@ C# utility that recursively scans *.cs files from a given root folder and prepen
 - Interpolated strings ($"...")
 - Verbatim strings (@"...")
 - Raw string literals ("""...""")
-- Parameterless throws such as throw new Exception() are left unchanged.
+- Parameterless throws such as throw new Exception() are also updated.
+- Parameterless throws such as throw new() are also updated.
 
 ## Idempotency
 
