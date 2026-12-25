@@ -18,6 +18,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <Compile Include="Notes\Tests.cs.txt" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Content Include="Icons\note.ico" />
 	</ItemGroup>
 
