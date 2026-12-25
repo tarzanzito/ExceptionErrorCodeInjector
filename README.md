@@ -6,18 +6,19 @@ C# utility that recursively scans *.cs files from a given root folder and prepen
 
 - Walks through all subdirectories starting from a specified root folder.
 - Processes every *.cs source file it finds.
-- Locates throw new ...Exception(...) statements.
+- Locates throw new ...Exception(...) statements and throw expressions (such as x ?? throw new ...).
 - Injects a unique error code at the beginning of each exception message so runtime errors can be traced directly back to their exact source location.
 
 ## Core
 
-1. **ExceptionErrorCodeRewriter**
-   - Takes a string containing the full C# source file (*.cs) and processes it using Roslyn.
-   - Called in: Program.ProcessFile(...)
+1. **ErrorCodeSyntaxRewriter**
+   - Takes the full C# source file (*.cs) and processes it using Roslyn (VisitThrowStatement and VisitThrowExpression over BaseObjectCreationExpressionSyntax).
+   - Receives an IErrorCodeProvider instance via constructor injection.
+   - Called via Process(fullFileName, sourceCodeContent) or Process(fullFileName, rootDir, sourceCodeContent).
 
 2. **ErrorCodeRegexProvider**
-   - Generates error codes from a given regex pattern.
-   - Instantiated in Program.Main(...) and injected into ExceptionErrorCodeRewriter.
+   - Implements IErrorCodeProvider and generates error codes from a given regex pattern.
+   - Instantiated in Program.Main(...) and injected into ErrorCodeSyntaxRewriter.
    - DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
    - Once instantiated, it can be tested directly with:
 
@@ -27,14 +28,14 @@ C# utility that recursively scans *.cs files from a given root folder and prepen
 
 - Regular string literals ("...")
 - Interpolated strings ($"...")
-- Verbatim strings (@"...")
-- Raw string literals ("""...""")
+- Verbatim strings (@"...", $@"...", @$"...")
+- Non-literal expressions without quotes or starting with code before the first quote (for example, Function() or Function() + "=Alfa")
 - Parameterless throws such as throw new Exception() are also updated.
 - Parameterless throws such as throw new() are also updated.
 
 ## Idempotency
 
-- Messages that already match the configured error code pattern are skipped (or updated, depending on your configuration), so running the tool multiple times before test or production does not stack duplicate prefixes.
+- Messages that already match IErrorCodeProvider.IsMatch(...) are skipped and recorded in statistics, so running the tool multiple times before test or production does not stack duplicate prefixes.
 
 ## Uniqueness Across Runs
 
@@ -79,8 +80,4 @@ You can configure this utility under **Build -> Events -> Pre-build event** in t
 
 - Microsoft.CodeAnalysis.CSharp (Roslyn syntax parsing and rewriting)
 
-## Getting Started
 
-    git clone git@github.com:eu/ExceptionErrorCodeInjector.git
-    cd ExceptionErrorCodeInjector
-    dotnet build ExceptionErrorCodeInjector.sln
