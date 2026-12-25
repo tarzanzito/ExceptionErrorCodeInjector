@@ -3,7 +3,7 @@ using System.IO;
 using System.IO.Compression;
 
 
-namespace UpdateSourceCodeExceptions
+namespace ExceptionErrorCodeInjector
 {
     internal class ZipBuilder : IDisposable
     {

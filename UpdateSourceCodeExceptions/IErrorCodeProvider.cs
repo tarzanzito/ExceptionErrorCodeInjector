@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace UpdateSourceCodeExceptions
+namespace ExceptionErrorCodeInjector
 {
     internal interface IErrorCodeProvider
     {

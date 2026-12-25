@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Text;
 
-namespace UpdateSourceCodeExceptions
+namespace ExceptionErrorCodeInjector
 {
     internal static class Tests
     {

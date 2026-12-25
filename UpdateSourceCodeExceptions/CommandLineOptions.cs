@@ -3,7 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 
-namespace UpdateSourceCodeExceptions
+namespace ExceptionErrorCodeInjector
 {
     //Negotiated with Gemini AI
 

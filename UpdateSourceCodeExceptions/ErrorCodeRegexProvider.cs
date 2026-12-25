@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 //Programming without a "functional paradigm" (and 'prop drilling' / "intermediary" parameters).
 //Architectural decision: Accessing fields. (*versus* passing parameters in private methods)
 
-namespace UpdateSourceCodeExceptions
+namespace ExceptionErrorCodeInjector
 {
     #region Notes
     /*

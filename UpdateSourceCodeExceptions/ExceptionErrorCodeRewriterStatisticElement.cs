@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace UpdateSourceCodeExceptions
+namespace ExceptionErrorCodeInjector
 {
     //Operation: "clean up the 'functional paradigm' and the bad ideas of 'Mads Torgersen'"
     //record: I'm not interested
