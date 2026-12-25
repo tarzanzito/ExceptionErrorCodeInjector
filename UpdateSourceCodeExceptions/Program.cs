@@ -162,11 +162,6 @@ namespace UpdateSourceCodeExceptions
             return options;
         }
 
-        //private static void ValidateCodePattern(string codePattern)
-        //{
-        //    _ = new Regex(codePattern); //can throw exceptions
-        //}
-
         private static void DisplayCommandLine(CommandLineOptions commandLineOptions)
         {
             Console.WriteLine($"Root Folder to process : [{commandLineOptions.RootFolder}]");
