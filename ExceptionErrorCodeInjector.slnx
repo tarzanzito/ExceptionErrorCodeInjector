@@ -2,5 +2,5 @@
   <Folder Name="/Solution Items/">
     <File Path="Compite.txt" />
   </Folder>
-  <Project Path="UpdateSourceCodeExceptions/ExceptionErrorCodeInjector.csproj" />
+  <Project Path="ExceptionErrorCodeInjector/ExceptionErrorCodeInjector.csproj" />
 </Solution>
