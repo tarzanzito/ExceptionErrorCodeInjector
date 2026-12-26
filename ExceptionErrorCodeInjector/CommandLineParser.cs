@@ -8,8 +8,7 @@ namespace ExceptionErrorCodeInjector
 {
     //Negotiated with Gemini AI
 
-    internal sealed class UsageCommandLineParserException(Exception inner)
-    : Exception(inner.Message, inner);
+    internal sealed class UsageCommandLineParserException(Exception inner) : Exception(inner.Message, inner);
 
     internal sealed class HelpCommandLineParserException() : Exception("Help was requested.");
 
@@ -30,6 +29,8 @@ namespace ExceptionErrorCodeInjector
         private const string BackupZipShortOption = "-z";
         private const string StatisticFileLongOption = "--statistic-file";
         private const string StatisticFileShortOption = "-s";
+        private const string DryRunLongOption = "--dry-run";
+        private const string DryRunShortOption = "-n";
 
         #endregion
 
@@ -62,6 +63,7 @@ namespace ExceptionErrorCodeInjector
                 bool backupFiles = false;
                 FileInfo? zipFile = null;
                 FileInfo? statisticFile = null;
+                bool dryRun = false;
 
                 for (int i = 1; i < args.Length; i++)
                 {
@@ -122,10 +124,17 @@ namespace ExceptionErrorCodeInjector
                         continue;
                     }
 
+                    //BackupFiles
+                    if (IsDryRunOption(current))
+                    {
+                        dryRun = true;
+                        continue;
+                    }
+
                     throw new ArgumentException($"Unknown argument: [{current}]");
                 }
 
-                return new CommandLineOptions(rootFolder, codePattern, backupFiles, zipFile, statisticFile);
+                return new CommandLineOptions(rootFolder, codePattern, backupFiles, zipFile, statisticFile, dryRun);
             }
             catch(HelpCommandLineParserException)
             {
@@ -215,6 +224,12 @@ namespace ExceptionErrorCodeInjector
         {
             return string.Equals(token, StatisticFileLongOption, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(token, StatisticFileShortOption, StringComparison.Ordinal);
+        }
+
+        private static bool IsDryRunOption(string token)
+        {
+            return string.Equals(token, DryRunLongOption, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(token, DryRunShortOption, StringComparison.Ordinal);
         }
 
         #endregion

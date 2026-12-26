@@ -55,6 +55,7 @@ The idea is to run this process before deploying to test or production, so every
 You can configure this utility under **Build -> Events -> Pre-build event** in the project properties so it runs automatically before each build:
 
     "C:\path\to\ExceptionErrorCodeInjector.exe" "$(SolutionDir)"
+    "C:\path\to\ExceptionErrorCodeInjector.exe" "$(SolutionDir)" > "$(SolutionDir)log.txt" 2>&1
 
 ## Dry-Run Mode (Planned)
 

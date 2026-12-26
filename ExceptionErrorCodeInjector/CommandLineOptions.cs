@@ -16,14 +16,16 @@ namespace ExceptionErrorCodeInjector
         public FileInfo? BackupZipFile { get; init; }
         public bool OutputStatistics { get; init; }
         public FileInfo? StatisticsFile { get; init; }
+        public bool DryRun { get; init; }
 
-        public CommandLineOptions(DirectoryInfo rootFolder, string codePattern, bool backupFiles, FileInfo? backupZipFile, FileInfo? statisticsFile)
+        public CommandLineOptions(DirectoryInfo rootFolder, string codePattern, bool backupFiles, FileInfo? backupZipFile, FileInfo? statisticsFile,bool dryRun)
         {
             RootFolder = rootFolder;
             CodePattern = codePattern;
             BackupFiles = backupFiles;
             BackupZipFile = backupZipFile;
             StatisticsFile = statisticsFile;
+            DryRun = dryRun;
 
             BackupZip = backupZipFile != null;
             OutputStatistics = StatisticsFile != null;
@@ -32,6 +34,13 @@ namespace ExceptionErrorCodeInjector
             ValidateCodePattern();
             ValidateBackupZipFile();
             ValidateStatisticsFile();
+
+            if (DryRun)
+            {
+                BackupFiles = false;
+                BackupZip = false;
+                backupZipFile = null;
+            }
         }
 
         private void ValidateRootFolder()

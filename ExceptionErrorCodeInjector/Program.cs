@@ -33,9 +33,6 @@ namespace ExceptionErrorCodeInjector
                 //ErrorCodeProvider
                 IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(commandLineOptions.CodePattern);
 
-                //string errCode = errorCodeRegexHelper.Generate();  //Test Only
-                //Tests.TestsFor_ProcessLine(); //Test Only
-
                 //Process
                 List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessRootFolder(commandLineOptions, errorCodeProvider);
 
@@ -75,12 +72,12 @@ namespace ExceptionErrorCodeInjector
             List<ExceptionErrorCodeRewriterStatistics> resultList = new();
 
             string rootFolder = commandLineOptions.RootFolder.FullName;
-            ProcessDirectory(rootFolder, rootFolder, errorCodeProvider, commandLineOptions.BackupFiles, resultList);
+            ProcessDirectory(rootFolder, rootFolder, errorCodeProvider, commandLineOptions.BackupFiles, commandLineOptions.DryRun, resultList);
 
             return resultList;
         }
 
-        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, bool backupFiles, List<ExceptionErrorCodeRewriterStatistics> resultList)
+        private static void ProcessDirectory(string currentDir, string rootDir, IErrorCodeProvider errorCodeProvider, bool backupFiles, bool dryRun, List<ExceptionErrorCodeRewriterStatistics> resultList)
         {
             // 1. Processes all .cs files in the current Directory
             string[] fileArray = Directory.GetFiles(currentDir, "*.cs");
@@ -89,7 +86,7 @@ namespace ExceptionErrorCodeInjector
                 if (fullFileName.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                ExceptionErrorCodeRewriterStatistics statistics = ProcessFile(fullFileName, rootDir, errorCodeProvider, backupFiles);
+                ExceptionErrorCodeRewriterStatistics statistics = ProcessFile(fullFileName, rootDir, errorCodeProvider, backupFiles, dryRun);
                 resultList.Add(statistics);
             }
 
@@ -107,11 +104,11 @@ namespace ExceptionErrorCodeInjector
                     continue;
 
                 // 2.2. Recursive call to sub Directory
-                ProcessDirectory(fullDirName, rootDir, errorCodeProvider, backupFiles, resultList);
+                ProcessDirectory(fullDirName, rootDir, errorCodeProvider, backupFiles, dryRun, resultList);
             }
         }
 
-        private static ExceptionErrorCodeRewriterStatistics ProcessFile(string fullFileName, string rootDir, IErrorCodeProvider errorCodeProvider, bool backupFiles)
+        private static ExceptionErrorCodeRewriterStatistics ProcessFile(string fullFileName, string rootDir, IErrorCodeProvider errorCodeProvider, bool backupFiles, bool dryRun)
         {
             //1. First - Backup file 
             if (backupFiles)
@@ -126,7 +123,7 @@ namespace ExceptionErrorCodeInjector
             ExceptionErrorCodeRewriterResult result = rewriter.Process(fullFileName, rootDir, originalSourceCode);
 
             //4. Rewrite file with new content
-            if (result.HasChanges)
+            if (result.HasChanges && !dryRun)
             {
                 TargetFileData targetFileData = new(sourceFileData.Name, sourceFileData.Encoding, result.ContentFiletResult);
                 RewriteSourceFile(targetFileData);
