@@ -1,8 +1,8 @@
-﻿using System;
-using System.IO;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System;
+using System.IO;
 
 namespace ExceptionErrorCodeInjector
 {
@@ -41,7 +41,6 @@ namespace ExceptionErrorCodeInjector
 
         #region Public Methods
 
-
         public ExceptionErrorCodeRewriterResult Process(string fullFileName, string sourceCodeContent)
         {
             return Process(fullFileName, string.Empty, sourceCodeContent);
@@ -64,7 +63,7 @@ namespace ExceptionErrorCodeInjector
 
             string newContent = string.Empty;
 
-            //if (newRoot == null || ReferenceEquals(root, newRoot)) //Has changes
+            //if (newRoot == null || ReferenceEquals(root, newRoot)) //other way 'Has changes'
             if (HasChanges)
                 newContent = newRoot.ToFullString();
 

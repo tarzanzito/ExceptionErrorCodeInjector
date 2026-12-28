@@ -16,13 +16,12 @@ namespace ExceptionErrorCodeInjector
     {
         #region Constantes
 
-        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
-        //or private const string DefaultErrorCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
-
         private const string HelpLongOption = "--help";
         private const string HelpShortOption = "-h";
         private const string CodePatternLongOption = "--code-pattern";
         private const string CodePatternShortOption = "-p";
+        private const string IgnoredFoldersLongOption = "--ignored-folders";
+        private const string IgnoredFoldersShortOption = "-i";
         private const string BackupFilesLongOption = "--backup-files";
         private const string BackupFilesShortOption = "-f";
         private const string BackupZipLongOption = "--backup-zip-file";
@@ -55,7 +54,8 @@ namespace ExceptionErrorCodeInjector
 
                 DirectoryInfo rootFolder = new(Path.GetFullPath(rootFolderPath));
 
-                string codePattern = DefaultErrorCodePattern;
+                string? codePattern = null;
+                string? ignoredFolders = null;
                 bool backupFiles = false;
                 FileInfo? zipFile = null;
                 FileInfo? statisticFile = null;
@@ -73,8 +73,22 @@ namespace ExceptionErrorCodeInjector
 
                         i++;
 
-                        if (!string.IsNullOrWhiteSpace(args[i]))
+                        //if (!string.IsNullOrWhiteSpace(args[i]))
                             codePattern = args[i];
+
+                        continue;
+                    }
+
+                    //IgnoredFolders
+                    if (IsIgnoredFoldersOption(current))
+                    {
+                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
+                            throw new ArgumentException($"Missing IgnoredFolders value after [{current}].");
+
+                        i++;
+
+                        //if (!string.IsNullOrWhiteSpace(args[i]))
+                            ignoredFolders = args[i];
 
                         continue;
                     }
@@ -121,7 +135,7 @@ namespace ExceptionErrorCodeInjector
                     throw new ArgumentException($"Unknown argument: [{current}]");
                 }
 
-                return new CommandLineOptions(rootFolder, codePattern, backupFiles, zipFile, statisticFile, dryRun);
+                return new CommandLineOptions(rootFolder, codePattern, ignoredFolders, backupFiles, zipFile, statisticFile, dryRun);
             }
             catch(HelpCommandLineParserException)
             {
@@ -139,6 +153,7 @@ namespace ExceptionErrorCodeInjector
             Console.WriteLine(
                 $"  {executableName} <rootFolder> " +
                 $"[{CodePatternShortOption} | {CodePatternLongOption} <pattern>] " +
+                $"[{IgnoredFoldersShortOption} | {IgnoredFoldersLongOption} <pattern>] " +
                 $"[{BackupFilesShortOption} | {BackupFilesLongOption}] " +
                 $"[{BackupZipShortOption} | {BackupZipLongOption} <fullFileName>] " +
                 $"[{StatisticFileShortOption} | {StatisticFileLongOption} <fullFileName>]\n");
@@ -152,7 +167,8 @@ namespace ExceptionErrorCodeInjector
           - Starting from an initial folder, process all C# source code files within a directory tree by adding unique error codes to the beginning of each exception.
           - The error code is defined by 'code-pattern'.
           - Default Code-Pattern: '^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $'
-
+          - Default Ignored-folders: 'bin, obj, .vs, .git'
+        
         Usage:
           {executableName} <source-directory> [options]
 
@@ -161,14 +177,15 @@ namespace ExceptionErrorCodeInjector
 
         Options:
           -p, --code-pattern <pattern>    Pattern for ErrorCode.
+          -i, --ignored-folders <folders> Ignored folders.
           -f, --backup-files              Create an individual backup before processing each file (in the same folder).
           -z, --backup-zip-file <path>    First, create a backup of all files into a ZIP archive at the specified file path.
           -s, --statistic-file <path>     Write final statistics to a file (.json).
           -h, --help                      Show this help message and exit.
 
         Examples:
-          BackupConsoleApp.exe "C:\Source" --code-pattern "regexPattern" --backup-files --backup-zip-file "C:\Backups\data.zip" --statistic-file "C:\stats.json"
-          BackupConsoleApp.exe "C:\Source" -p "regexPattern" -f -z "C:\backups.zip" -s "C:\stats.txt"
+          BackupConsoleApp.exe "C:\Source" --code-pattern "regexPattern" --ignored-folders "bin, obj" --backup-files --backup-zip-file "C:\Backups\data.zip" --statistic-file "C:\stats.json"
+          BackupConsoleApp.exe "C:\Source" -p "regexPattern" -i "bin, obj" -f -z "C:\backups.zip" -s "C:\stats.txt"
 
         """);
 
@@ -205,6 +222,12 @@ namespace ExceptionErrorCodeInjector
         {
             return string.Equals(token, CodePatternLongOption, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(token, CodePatternShortOption, StringComparison.Ordinal);
+        }
+
+        private static bool IsIgnoredFoldersOption(string token)
+        {
+            return string.Equals(token, IgnoredFoldersLongOption, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(token, IgnoredFoldersShortOption, StringComparison.Ordinal);
         }
 
         private static bool IsStatisticFileOption(string token)

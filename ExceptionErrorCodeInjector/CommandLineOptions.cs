@@ -9,19 +9,32 @@ namespace ExceptionErrorCodeInjector
 
     internal sealed class CommandLineOptions
     {
-        public DirectoryInfo RootDirectory { get; init; }
-        public string CodePattern { get; init; }
-        public bool BackupFiles { get; init; }
-        public bool BackupZip { get; init; }
-        public FileInfo? BackupZipFile { get; init; }
-        public bool OutputStatistics { get; init; }
-        public FileInfo? StatisticsFile { get; init; }
-        public bool DryRun { get; init; }
+        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
+        //or private const string DefaultErrorCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+        private static readonly string[] DefaultIgnoredDirectoriesSuffixes = ["bin", "obj", ".vs", ".git"];
 
-        public CommandLineOptions(DirectoryInfo rootDirectory, string codePattern, bool backupFiles, FileInfo? backupZipFile, FileInfo? statisticsFile, bool dryRun)
+        public DirectoryInfo RootDirectory { get; private set; }
+        public string CodePattern { get; private set; }
+        public string[] IgnoredDirectories { get; private set; }
+        public bool BackupFiles { get; private set; }
+        public bool BackupZip { get; private set; }
+        public FileInfo? BackupZipFile { get; private set; }
+        public bool OutputStatistics { get; private set; }
+        public FileInfo? StatisticsFile { get; private set; }
+        public bool DryRun { get; private set; }
+
+        public CommandLineOptions(
+            DirectoryInfo rootDirectory,
+            string? codePattern,
+            string? ignoredDirectories,
+            bool backupFiles,
+            FileInfo? backupZipFile,
+            FileInfo? statisticsFile,
+            bool dryRun)
         {
             RootDirectory = rootDirectory;
-            CodePattern = codePattern;
+            CodePattern = string.Empty;
+            IgnoredDirectories = [];
             BackupFiles = backupFiles && !dryRun;
             BackupZipFile = !dryRun ? backupZipFile : null;
             StatisticsFile = statisticsFile;
@@ -31,7 +44,8 @@ namespace ExceptionErrorCodeInjector
             BackupZip = backupZipFile != null && !dryRun;
 
             ValidateRootDirecory();
-            ValidateCodePattern();
+            ValidateCodePattern(codePattern);
+            ValidateIgnoredDirectories(ignoredDirectories);
             ValidateBackupZipFile();
             ValidateStatisticsFile();
             ValidateDryRun();
@@ -46,9 +60,22 @@ namespace ExceptionErrorCodeInjector
                 throw new DirectoryNotFoundException($"Folder does not exist: [{RootDirectory.FullName}]");
         }
 
-        private void ValidateCodePattern()
+        private void ValidateCodePattern(string? codePattern)
         {
+            if (codePattern == null)
+                CodePattern = DefaultErrorCodePattern;
+            else
+                CodePattern = codePattern;
+
             _ = new Regex(CodePattern); //throw exceptions
+        }
+
+        private void ValidateIgnoredDirectories(string? ignoredDirectories)
+        {
+            if (ignoredDirectories == null)
+                IgnoredDirectories = DefaultIgnoredDirectoriesSuffixes;
+            else
+                IgnoredDirectories = ignoredDirectories.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         }
 
         private void ValidateBackupZipFile()

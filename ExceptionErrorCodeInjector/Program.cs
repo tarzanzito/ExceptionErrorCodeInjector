@@ -14,7 +14,7 @@ namespace ExceptionErrorCodeInjector
         #region Constants and Readonly
 
         //private static readonly Encoding DefaultEncoding = Encoding.UTF8;
-        private static readonly string[] IgnoredFolderSuffixes = ["bin", "obj", ".vs", ".git"];
+        private static readonly string IgnoredFolderSuffixes = "bin, obj, .git, .vs";
         //private string[] DefaultIgnoredFolderSuffixes = ["bin", "obj", ".vs", ".git"];
 
         //string[] ignoredFolderSuffixes = args.Length > 1
@@ -32,7 +32,9 @@ namespace ExceptionErrorCodeInjector
         public static int Main(string[] args)
         {
              AppInfo appInfo = AppInfoParser.Parse();
+
             Console.WriteLine($"{appInfo.AssemblyName} (v{appInfo.Version}), by {appInfo.Company}");
+            string ignoredDirecories = "bin, obj, .git, .vs";
 
             try
             {
@@ -43,7 +45,7 @@ namespace ExceptionErrorCodeInjector
 
                 //Zip backups
                 if (commandLineOptions.BackupZip)
-                    CreateZipFileBackup(commandLineOptions.RootDirectory, commandLineOptions.BackupZipFile);
+                    CreateZipFileBackup(commandLineOptions.RootDirectory, commandLineOptions.BackupZipFile, ignoredDirecories);
 
                 //ErrorCodeProvider
                 IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(commandLineOptions.CodePattern);
@@ -53,7 +55,7 @@ namespace ExceptionErrorCodeInjector
 
                 //Statistcs
                 if (commandLineOptions.OutputStatistics)
-                    ExportResults(commandLineOptions.StatisticsFile, resultList);
+                    ExportResultsJson(commandLineOptions.StatisticsFile, resultList);
 
             }
             catch (HelpCommandLineParserException)
@@ -111,8 +113,8 @@ namespace ExceptionErrorCodeInjector
             DirectoryInfo[] DirectoryInfoArray = directoryInfo.GetDirectories();
             foreach (DirectoryInfo directoryInfoItem in DirectoryInfoArray)
             {
-                // 1. Ignore folders
-                if (DirectoryEndsWithAny(directoryInfoItem.Name, IgnoredFolderSuffixes))
+                // 1. Ignore Directories
+                if (DirectoryEndsWithAny(directoryInfoItem.Name, commandLineOptions.IgnoredDirectories))
                     continue;
 
                 // 2.Recursive call to sub Directory
@@ -216,17 +218,16 @@ namespace ExceptionErrorCodeInjector
             Console.WriteLine("");
         }
 
-        private static void CreateZipFileBackup(DirectoryInfo projectFolder, FileInfo? fileInfo)
+        private static void CreateZipFileBackup(DirectoryInfo rootirectoryInfo, FileInfo? OutputfileInfo, string ignoredDirectories)
         {
-            if (fileInfo == null)
+            if (OutputfileInfo == null)
                 return;
 
             using ZipBuilder zipBuilder = new();
-            zipBuilder.Compress(projectFolder, fileInfo, "bin, obj, .git, .vs");
-            //IgnoredFolderSuffixes
+            zipBuilder.Compress(rootirectoryInfo, OutputfileInfo, ignoredDirectories);
         }
 
-        private static void ExportResults(FileInfo? fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
+        private static void ExportResultsJson(FileInfo? fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
         {
             if (fileInfo == null)
                 throw new NullReferenceException($"{nameof(fileInfo)} is null.");
