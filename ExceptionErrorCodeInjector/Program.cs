@@ -13,10 +13,6 @@ namespace ExceptionErrorCodeInjector
     {
         #region Constants and Readonly
 
-        //string[] ignoredFolderSuffixes = args.Length > 1
-        //    ? args[1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        //    : defaultIgnoredFolderSuffixes;
-
         //CommandLine
         //BackupConsoleApp.exe "C:\Data" --code-pattern "*.cs" --backup-files --backup-zip-file "C:\Backups\data.zip" --statistic-file "C:\Backups\stats.json"
         //BackupConsoleApp.exe "C:\Data" -p "*.cs" -f -z "C:\Backups\data.zip" -s "C:\Backups\stats.txt"

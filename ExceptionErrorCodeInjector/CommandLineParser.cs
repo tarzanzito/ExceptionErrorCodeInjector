@@ -2,7 +2,9 @@
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace ExceptionErrorCodeInjector
 {
@@ -15,6 +17,9 @@ namespace ExceptionErrorCodeInjector
     internal static class CommandLineParser
     {
         #region Constantes
+        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
+        //or private const string DefaultErrorCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+        private const string DefaultIgnoredDirectoriesSuffixes = "bin, obj, .vs, .git";
 
         private const string HelpLongOption = "--help";
         private const string HelpShortOption = "-h";
@@ -37,116 +42,13 @@ namespace ExceptionErrorCodeInjector
 
         public static CommandLineOptions Parse(string[] args)
         {
-            try
-            {
-                if (args == null || args.Length == 0)
-                    throw new ArgumentException("The 'ProjectFolder' argument is required.");
+            CommandLineOptions commandLineOptions = Materialize(args);
 
-                //Help
-                if (args.Length == 1 && IsHelpOption(args[0]))
-                    throw new HelpCommandLineParserException();
+            Validate(commandLineOptions);
 
-                //Root folder
-                string rootFolderPath = args[0];
-
-                if (string.IsNullOrWhiteSpace(rootFolderPath) || IsOption(rootFolderPath))
-                    throw new ArgumentException("The first argument must be the path to 'RootFolder'.");
-
-                DirectoryInfo rootFolder = new(Path.GetFullPath(rootFolderPath));
-
-                string? codePattern = null;
-                string? ignoredFolders = null;
-                bool backupFiles = false;
-                FileInfo? zipFile = null;
-                FileInfo? statisticFile = null;
-                bool dryRun = false;
-
-                for (int i = 1; i < args.Length; i++)
-                {
-                    string current = args[i];
-
-                    //CodePattern
-                    if (IsCodePatternOption(current))
-                    {
-                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
-                           throw new ArgumentException($"Missing pattern value after [{current}].");
-
-                        i++;
-
-                        //if (!string.IsNullOrWhiteSpace(args[i]))
-                            codePattern = args[i];
-
-                        continue;
-                    }
-
-                    //IgnoredFolders
-                    if (IsIgnoredFoldersOption(current))
-                    {
-                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
-                            throw new ArgumentException($"Missing IgnoredFolders value after [{current}].");
-
-                        i++;
-
-                        //if (!string.IsNullOrWhiteSpace(args[i]))
-                            ignoredFolders = args[i];
-
-                        continue;
-                    }
-
-                    //BackupFiles
-                    if (IsBackupFilesOption(current))
-                    {
-                        backupFiles = true;
-                        continue;
-                    }
-
-                    //BackupZip
-                    if (IsBackupZipOption(current))
-                    {
-                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
-                            throw new ArgumentException($"Missing fullFileName after [{current}].");
-
-                        i++;
-
-                        zipFile = new FileInfo(Path.GetFullPath(args[i]));
-
-                        continue;
-                    }
-
-                    if (IsStatisticFileOption(current))
-                    {
-                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
-                            throw new ArgumentException($"Missing fullFileName after [{current}].");
-
-                        i++;
-
-                        statisticFile = new FileInfo(Path.GetFullPath(args[i]));
-
-                        continue;
-                    }
-
-                    //BackupFiles
-                    if (IsDryRunOption(current))
-                    {
-                        dryRun = true;
-                        continue;
-                    }
-
-                    throw new ArgumentException($"Unknown argument: [{current}]");
-                }
-
-                return new CommandLineOptions(rootFolder, codePattern, ignoredFolders, backupFiles, zipFile, statisticFile, dryRun);
-            }
-            catch(HelpCommandLineParserException)
-            {
-                throw;
-            }
-            catch(Exception ex)
-            {
-                throw new UsageCommandLineParserException(ex);
-            }
+            return commandLineOptions;
         }
-
+ 
         public static void PrintUsage(string executableName)
         {
             Console.WriteLine("Usage:");
@@ -194,6 +96,186 @@ namespace ExceptionErrorCodeInjector
         #endregion
 
         #region Private Static Methods
+
+        private static CommandLineOptions Materialize(string[] args)
+        {
+            try
+            {
+                if (args == null || args.Length == 0)
+                    throw new ArgumentException("Arguments required.");
+
+                //Help
+                if (args.Length == 1 && IsHelpOption(args[0]))
+                    throw new HelpCommandLineParserException();
+
+                //Root folder
+                string rootFolderPath = args[0];
+
+                if (string.IsNullOrWhiteSpace(rootFolderPath) || IsOption(rootFolderPath))
+                    throw new ArgumentException("The first argument must be the path to 'RootFolder'.");
+
+                DirectoryInfo rootFolder = new(Path.GetFullPath(rootFolderPath));
+
+                string? codePattern = null;
+                string? ignoredDirs = null;
+                bool backupFiles = false;
+                FileInfo? zipFile = null;
+                FileInfo? statisticFile = null;
+                bool dryRun = false;
+
+                for (int i = 1; i < args.Length; i++)
+                {
+                    string current = args[i];
+
+                    //CodePattern
+                    if (IsCodePatternOption(current))
+                    {
+                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
+                            throw new ArgumentException($"Missing pattern value after [{current}].");
+
+                        i++;
+                        codePattern = args[i];
+
+                        continue;
+                    }
+
+                    //IgnoredFolders
+                    if (IsIgnoredFoldersOption(current))
+                    {
+                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
+                            throw new ArgumentException($"Missing IgnoredFolders value after [{current}].");
+
+                        i++;
+                        ignoredDirs = args[i];
+
+                        continue;
+                    }
+
+                    //BackupFiles
+                    if (IsBackupFilesOption(current))
+                    {
+                        backupFiles = true;
+                        continue;
+                    }
+
+                    //BackupZip
+                    if (IsBackupZipOption(current))
+                    {
+                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
+                            throw new ArgumentException($"Missing fullFileName after [{current}].");
+
+                        i++;
+                        zipFile = new FileInfo(Path.GetFullPath(args[i]));
+
+                        continue;
+                    }
+
+                    if (IsStatisticFileOption(current))
+                    {
+                        if (i + 1 >= args.Length || IsOption(args[i + 1]))
+                            throw new ArgumentException($"Missing fullFileName after [{current}].");
+
+                        i++;
+                        statisticFile = new FileInfo(Path.GetFullPath(args[i]));
+
+                        continue;
+                    }
+
+                    //BackupFiles
+                    if (IsDryRunOption(current))
+                    {
+                        dryRun = true;
+                        continue;
+                    }
+
+                    throw new ArgumentException($"Unknown argument: [{current}]");
+                }
+
+                string finalCodePattern = ResolveCodePattern(codePattern);
+                string[] finalIgnoredDirs = ResolveIgnoreDirectories(ignoredDirs);
+
+                return new CommandLineOptions(rootFolder, finalCodePattern, finalIgnoredDirs, backupFiles, zipFile, statisticFile, dryRun);
+            }
+            catch (HelpCommandLineParserException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new UsageCommandLineParserException(ex);
+            }
+        }
+
+        private static void Validate(CommandLineOptions commandLineOptions)
+        {
+            ValidateRootDirectory(commandLineOptions.RootDirectory);
+            ValidateCodePattern(commandLineOptions.CodePattern);
+            ValidateBackupZipFile(commandLineOptions.BackupZipFile);
+            ValidateStatisticsFile(commandLineOptions.StatisticsFile);
+            ValidateDryRun(commandLineOptions.DryRun, commandLineOptions.StatisticsFile);
+        }
+
+        private static void ValidateRootDirectory(DirectoryInfo directoryInfo)
+        {
+            if (directoryInfo == null)
+                throw new ArgumentNullException("'Root Folder' is null.");
+
+            if (!directoryInfo.Exists)
+                throw new DirectoryNotFoundException($"Root Folder does not exist: [{directoryInfo.FullName}]");
+        }
+
+        private static void ValidateBackupZipFile(FileInfo? fileInfo)
+        {
+            if (fileInfo != null)
+            {
+                DirectoryInfo? zipDirectory = fileInfo.Directory;
+                if (zipDirectory == null || !zipDirectory.Exists)
+                    throw new DirectoryNotFoundException($"Destination folder for ZIP file does not exist: [{fileInfo.FullName}");
+            }
+        }
+
+        private static void ValidateStatisticsFile(FileInfo? fileInfo)
+        {
+            if (fileInfo != null)
+            {
+                DirectoryInfo? staDirectory = fileInfo.Directory;
+                if (staDirectory == null || !staDirectory.Exists)
+                    throw new DirectoryNotFoundException($"Destination folder for Statistics file does not exist: [{fileInfo.FullName}");
+            }
+        }
+
+        private static void ValidateDryRun(bool dryRun, FileInfo? fileInfo)
+        {
+            if (dryRun)
+            {
+                if (fileInfo == null)
+                    throw new DirectoryNotFoundException($"Run with option 'Dry Run' without Statistics file do not make sence.");
+            }
+        }
+
+        private static void ValidateCodePattern(string codePattern)
+        {
+            _ = new Regex(codePattern); //throw exceptions
+        }
+
+        private static string ResolveCodePattern(string? codePattern)
+        {
+            if (codePattern == null)
+                return DefaultErrorCodePattern;
+
+            return codePattern;
+        }
+
+        private static string[] ResolveIgnoreDirectories(string? ignoredDirectories)
+        {
+            string temp;
+            if (ignoredDirectories == null)
+                temp = DefaultIgnoredDirectoriesSuffixes;
+            else
+                temp = ignoredDirectories;
+
+            return temp.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
 
         private static bool IsOption(string token)
         {

@@ -22,7 +22,6 @@ namespace ExceptionErrorCodeInjector
             if (!projectFolder.Exists)
                 throw new DirectoryNotFoundException($"'ProjectFolder' folder not exist. [{projectFolder.FullName}]");
 
-            //_ignoredDirectoriesArray = ignoredDirectories.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             _ignoredDirectoriesArray = ignoredDirectories;
 
             if (fileInfo.Exists)
