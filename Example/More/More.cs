@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace UpdateSourceCodeExceptions
 {
@@ -7,7 +7,7 @@ namespace UpdateSourceCodeExceptions
 	    public static int Func()
         {
           if (true)
-             throw new XptoException  (   "[ERR-S4L4E] " + FuncionX()  , ex       ); 
+             throw new XptoException  (   FuncionX()  , ex       ); 
 		}
 	}
 }

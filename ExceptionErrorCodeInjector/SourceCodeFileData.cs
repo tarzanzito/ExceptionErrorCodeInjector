@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 
@@ -8,13 +8,13 @@ namespace ExceptionErrorCodeInjector
     //record: I'm not interested
     //expression-bodied property '=>': I'm not interested
 
-    internal sealed class SourceFileData
+    internal sealed class SourceCodeFileData
     {
-        public FileInfo FileInfo { get; }
-        public Encoding Encoding { get; }
-        public string Content { get; }
+        public FileInfo FileInfo { get; init; }
+        public Encoding Encoding { get; init; }
+        public string Content { get; init; }
 
-        public SourceFileData(FileInfo fileInfo, Encoding encoding, string content)
+        public SourceCodeFileData(FileInfo fileInfo, Encoding encoding, string content)
         {
             FileInfo = fileInfo;
             Encoding = encoding;

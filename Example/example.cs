@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace UpdateSourceCodeExceptions
 {
@@ -9,73 +9,73 @@ namespace UpdateSourceCodeExceptions
 ////////////////////////////////////////////////	
 
 if (true)
-    throw new Exception  ("[ERR-T1M6P] aa"    +   "bb"    +    FuncionX()     ,     ex        ); // aqui (importante) x
+    throw new Exception  ("aa"    +   "bb"    +    FuncionX()     ,     ex        ); // aqui (importante) x
 
 	
 	
 	
-if (true)                throw new("[ERR-B3R9Z] ");
+if (true)                throw new();
 
-if (true)         throw new("[ERR-W1D8X] ");
+if (true)         throw new("");
 
-if (true)              throw new($"[ERR-D6K1D] ");
+if (true)              throw new($"");
 
 if (true)
-    throw new(     "[ERR-E2C9N] aa"        );
+    throw new(     "aa"        );
  
-if (true) throw new("[ERR-S2X7M] aa");
+if (true) throw new("aa");
 
 
-if (true) throw new($"[ERR-D7C2K] bb");
+if (true) throw new($"bb");
 
 
 
-if (true) throw new Exception("[ERR-F3A5C] ");
+if (true) throw new Exception();
 
 if (true)
-    throw        new       Exception("[ERR-H4P8B] ");
+    throw        new       Exception("");
     
 if (true)
-    throw new Exception($"[ERR-S0P8V] ");
+    throw new Exception($"");
 
 
 
 if (true)
-    throw new Exception(            "[ERR-S2N1K] aa"             );
+    throw new Exception(            "aa"             );
     
 if (true)
-    throw new Exception("[ERR-I0D0I] aa");
+    throw new Exception("aa");
     
 if (true)
-    throw new Exception($"[ERR-R3G5X] bb");
+    throw new Exception($"bb");
 
 //////////////////////////////////
 
     
 if (true)
-    throw new Exception  ("[ERR-V5R5F] "        ,     ex        );
+    throw new Exception  (""        ,     ex        );
 
 if (true)
-    throw new Exception  ($"[ERR-J8I4U] "        ,     ex        );
+    throw new Exception  ($""        ,     ex        );
 
 
 if (true)
-    throw new Exception("[ERR-L5Y8Y] aa", ex);
+    throw new Exception("aa", ex);
     
 if (true)
-    throw new Exception($"[ERR-S7C3L] bb", ex);
+    throw new Exception($"bb", ex);
 	
 
 	
 ////////////////////////////////////////
 if (true)
-    throw    new   (   "[ERR-O6G8B] " + Function()       );
+    throw    new   (   Function()       );
 
 if (true)
-    throw    new   (   "[ERR-S1F2N] Alfa=" + Function()       );
+    throw    new   (   "Alfa=" + Function()       );
 
 if (true)
-    throw    new   (  "[ERR-Q0O5J] " + Function() +   "Alfa="         );
+    throw    new   (  Function() +   "Alfa="         );
 
 
 

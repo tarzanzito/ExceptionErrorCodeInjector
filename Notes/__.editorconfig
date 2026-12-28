@@ -1,0 +1,93 @@
+; Root configuration: prevents .editorconfig files in parent folders from interfering
+root = true
+
+; Base rules applied to all files in the repository
+[*]
+; Saves files as UTF-8 without BOM (no EF BB BF bytes at the start)
+charset = utf-8
+; Uses CRLF (\r\n) at the end of each line
+end_of_line = crlf
+; Indents with spaces instead of tab characters
+indent_style = space
+; Sets 4 spaces per indentation level
+indent_size = 4
+; Ensures the file ends with a trailing newline
+insert_final_newline = true
+; Removes trailing spaces and tabs at the end of each line on save
+trim_trailing_whitespace = true
+
+; Overrides rules for project, configuration, and data files
+[*.{csproj,props,targets,json,yml,yaml,xml}]
+; Uses 2 spaces per indentation level in these formats
+indent_size = 2
+
+; Rules specific to C# source files
+[*.cs]
+; Places "using System..." directives before other directives when sorting
+dotnet_sort_system_directives_first = true
+; Does not insert a blank line between "using" directive groups
+dotnet_separate_import_directive_groups = false
+; Requires "using" directives outside the namespace block and reports as a warning
+csharp_using_directive_placement = outside_namespace:warning
+
+; Discourages "var" for built-in types (int, string, bool) as a suggestion
+csharp_style_var_for_built_in_types = false:suggestion
+; Uses "var" when the type is apparent on the right side (e.g., new List<int>())
+csharp_style_var_when_type_is_apparent = true:suggestion
+; Discourages "var" when the type is not obvious at a glance (e.g., method return)
+csharp_style_var_elsewhere = false:suggestion
+
+; Always places the opening brace "{" on a new line (Allman style)
+csharp_new_line_before_open_brace = all
+; Requires braces for if/else/for/foreach/while even for single statements
+;csharp_prefer_braces = true:warning  (I DON'T WANT TO)
+
+; Requires explicit accessibility modifiers (public, private, internal, protected) outside interfaces
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+; Does not require "this." when accessing fields of the current class
+dotnet_style_qualification_for_field = false:silent
+; Does not require "this." when accessing properties of the current class
+dotnet_style_qualification_for_property = false:silent
+; Does not require "this." when calling methods of the current class
+dotnet_style_qualification_for_method = false:silent
+; Does not require "this." when accessing events of the current class
+dotnet_style_qualification_for_event = false:silent
+
+; Emits a warning when an interface does not follow the naming rule below
+dotnet_naming_rule.interface_should_be_begins_with_i.severity = warning
+; Links this rule to the "interface" symbol group
+dotnet_naming_rule.interface_should_be_begins_with_i.symbols = interface
+; Links this rule to the "begins_with_i" naming style
+dotnet_naming_rule.interface_should_be_begins_with_i.style = begins_with_i
+
+; Restricts the "interface" symbol group to interfaces only
+dotnet_naming_symbols.interface.applicable_kinds = interface
+; Applies the interface rule across all accessibility levels
+dotnet_naming_symbols.interface.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+
+; Requires the "I" prefix on interface names
+dotnet_naming_style.begins_with_i.required_prefix = I
+; Requires PascalCase for the rest of the name (e.g., IOrderService)
+dotnet_naming_style.begins_with_i.capitalization = pascal_case
+
+; Emits a warning when a private field does not follow the naming rule below
+dotnet_naming_rule.private_fields_underscore.severity = warning
+; Links this rule to the "private_fields" symbol group
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+; Links this rule to the "underscore_camel_case" naming style
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel_case
+
+; Restricts the "private_fields" symbol group to fields only
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+; Limits the symbol group to fields with private accessibility
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+; Requires the "_" prefix at the start of private field names
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+; Requires camelCase after the "_" prefix (e.g., _orderRepository)
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+
+; Reports unused "using" directives as a warning (IDE0005)
+;dotnet_diagnostic.IDE0005.severity = warning  ()  (I DON'T WANT TO)
+; Disables the warning asking for .ConfigureAwait(false) on every await (CA2007)
+dotnet_diagnostic.CA2007.severity = none

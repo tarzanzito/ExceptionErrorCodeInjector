@@ -1,20 +1,33 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Text.Json;
+using System.Text.Unicode;
 using static System.Net.Mime.MediaTypeNames;
 
 namespace ExceptionErrorCodeInjector
 {
     internal class Program
     {
-        private static readonly Encoding DefaultEncoding = Encoding.UTF8;
+        #region Constants and Readonly
+
+        //private static readonly Encoding DefaultEncoding = Encoding.UTF8;
         private static readonly string[] IgnoredFolderSuffixes = ["bin", "obj", ".vs", ".git"];
+        //private string[] DefaultIgnoredFolderSuffixes = ["bin", "obj", ".vs", ".git"];
+
+        //string[] ignoredFolderSuffixes = args.Length > 1
+        //    ? args[1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        //    : defaultIgnoredFolderSuffixes;
 
         //CommandLine
         //BackupConsoleApp.exe "C:\Data" --code-pattern "*.cs" --backup-files --backup-zip-file "C:\Backups\data.zip" --statistic-file "C:\Backups\stats.json"
         //BackupConsoleApp.exe "C:\Data" -p "*.cs" -f -z "C:\Backups\data.zip" -s "C:\Backups\stats.txt"
+
+        #endregion
+
+        #region Main
 
         public static int Main(string[] args)
         {
@@ -56,9 +69,7 @@ namespace ExceptionErrorCodeInjector
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Program terminated with error. (exit code 1).\n");
-                Console.WriteLine($"Error: {ex.Message}\n");
-                Console.WriteLine($"Trace: {ex.StackTrace}\n");
+                WriteExceptionChain(ex);
                 return 1;
             }
             
@@ -66,6 +77,8 @@ namespace ExceptionErrorCodeInjector
 
             return 0;
         }
+
+        #endregion
 
         #region Process
 
@@ -99,7 +112,7 @@ namespace ExceptionErrorCodeInjector
             foreach (DirectoryInfo directoryInfoItem in DirectoryInfoArray)
             {
                 // 1. Ignore folders
-                if (EndsWithAny(directoryInfoItem.Name, IgnoredFolderSuffixes))
+                if (DirectoryEndsWithAny(directoryInfoItem.Name, IgnoredFolderSuffixes))
                     continue;
 
                 // 2.Recursive call to sub Directory
@@ -114,10 +127,10 @@ namespace ExceptionErrorCodeInjector
                 File.Copy(fileInfo.FullName, $"{fileInfo.FullName}.back", true);
 
             //2. read file
-            SourceFileData sourceFileData = ReadSourceFile(fileInfo);
+            SourceCodeFileData sourceCodeFileData = ReadSourceFile(fileInfo);
 
             //3. Process Source Code (CORE)
-            string originalSourceCode = sourceFileData.Content;
+            string originalSourceCode = sourceCodeFileData.Content;
             ErrorCodeSyntaxRewriter rewriter = new(errorCodeProvider);
             ExceptionErrorCodeRewriterResult result = rewriter.Process(fileInfo.FullName,
                 commandLineOptions.RootDirectory.FullName, originalSourceCode);
@@ -125,27 +138,52 @@ namespace ExceptionErrorCodeInjector
             //4. Rewrite file with new content
             if (result.HasChanges && !commandLineOptions.DryRun)
             {
-                TargetFileData targetFileData = new(fileInfo, sourceFileData.Encoding, result.ContentFiletResult);
-                RewriteSourceFile(targetFileData);
+                SourceCodeFileData newSourceCodeFileData = new(sourceCodeFileData.FileInfo, sourceCodeFileData.Encoding, result.ContentFiletResult);
+                RewriteSourceFile(newSourceCodeFileData);
             }
 
             return result.Statistics;
         }
 
-        private static SourceFileData ReadSourceFile(FileInfo fileInfo)
+        private static SourceCodeFileData ReadSourceFile(FileInfo fileInfo)
         {
-            //TODO: Detect Encoding
+            //string content = File.ReadAllText(fileInfo.FullName);
+            //Console.WriteLine($"File uploaded successfully. Total characters: {content.Length}");
 
-            string content = File.ReadAllText(fileInfo.FullName);
+            // With Detecting Encoding
+            try
+            {
+                Encoding encoding;
+                string content;
 
-            Console.WriteLine($"File uploaded successfully. Total characters: {content.Length}");
+                byte[] bytes = File.ReadAllBytes(fileInfo.FullName);
 
-            return new SourceFileData(fileInfo, DefaultEncoding, content);
+                if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+                {
+                    encoding = new UTF8Encoding(true, true);
+                    content = encoding.GetString(bytes, 3, bytes.Length - 3);
+                }
+                else
+                {
+                    encoding = new UTF8Encoding(false, true);
+                    content = encoding.GetString(bytes);
+                }
+
+                Console.WriteLine($"File uploaded successfully. Total characters: {content.Length}");
+
+                return new SourceCodeFileData(fileInfo, encoding, content);
+            }
+            catch (DecoderFallbackException ex)
+            {
+                throw new InvalidDataException(
+                    $"Unsupported encoding in '{fileInfo.FullName}'. Only UTF-8 and UTF-8 with BOM are supported. {ex.Message}",
+                    ex);
+            }
         }
 
-        private static void RewriteSourceFile(TargetFileData targetFileData)
+        private static void RewriteSourceFile(SourceCodeFileData sourceCodeFileData)
         {
-            File.WriteAllText(targetFileData.FileInfo.FullName, targetFileData.Content, targetFileData.Encoding);
+            File.WriteAllText(sourceCodeFileData.FileInfo.FullName, sourceCodeFileData.Content, sourceCodeFileData.Encoding);
         }
 
         #endregion
@@ -183,14 +221,9 @@ namespace ExceptionErrorCodeInjector
             if (fileInfo == null)
                 return;
 
-            //string fileName = Path.GetFileName(rootDir);
-            //string targetZipFile = Path.Combine(rootDir, $"{fileName}.zip");
-
-            //if (fileInfo.Exists)
-            //    fileInfo.Delete(); 
-
             using ZipBuilder zipBuilder = new();
             zipBuilder.Compress(projectFolder, fileInfo, "bin, obj, .git, .vs");
+            //IgnoredFolderSuffixes
         }
 
         private static void ExportResults(FileInfo? fileInfo, List<ExceptionErrorCodeRewriterStatistics> statisticList)
@@ -282,7 +315,8 @@ namespace ExceptionErrorCodeInjector
         {
             return $"\"{text.Replace("\"", "\"\"")}\"";
         }
-        private static bool EndsWithAny(string value, string[] suffixes)
+
+        private static bool DirectoryEndsWithAny(string value, string[] suffixes)
         {
             foreach (string suffix in suffixes)
             {
@@ -291,6 +325,25 @@ namespace ExceptionErrorCodeInjector
             }
 
             return false;
+        }
+
+        private static void WriteExceptionChain(Exception exception)
+        {
+            Console.WriteLine("Program terminated with errors. (exit code 1).\n");
+            Console.WriteLine($"Error: {exception.Message}\n");
+            Console.WriteLine($"Trace: {exception.StackTrace}\n");
+
+            int depth = 1;
+            Exception? current = exception.InnerException;
+
+            while (current != null)
+            {
+                Console.Error.WriteLine($"  {depth.ToString("00")}: {current.Message}\n");
+                Console.Error.WriteLine($"  {depth.ToString("00")}: {current.StackTrace}\n");
+
+                current = current.InnerException;
+                depth++;
+            }
         }
 
         #endregion
