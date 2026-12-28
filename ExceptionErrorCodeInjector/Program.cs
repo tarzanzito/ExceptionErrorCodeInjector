@@ -13,10 +13,6 @@ namespace ExceptionErrorCodeInjector
     {
         #region Constants and Readonly
 
-        //private static readonly Encoding DefaultEncoding = Encoding.UTF8;
-        private static readonly string IgnoredFolderSuffixes = "bin, obj, .git, .vs";
-        //private string[] DefaultIgnoredFolderSuffixes = ["bin", "obj", ".vs", ".git"];
-
         //string[] ignoredFolderSuffixes = args.Length > 1
         //    ? args[1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         //    : defaultIgnoredFolderSuffixes;
@@ -31,13 +27,13 @@ namespace ExceptionErrorCodeInjector
 
         public static int Main(string[] args)
         {
-             AppInfo appInfo = AppInfoParser.Parse();
+            AppInfo appInfo = AppInfoParser.Parse();
 
             Console.WriteLine($"{appInfo.AssemblyName} (v{appInfo.Version}), by {appInfo.Company}");
 
             try
             {
-                //Validations
+                //read args and validate entries
                 CommandLineOptions commandLineOptions = ReadCommandLine(args);
 
                 DisplayCommandLine(commandLineOptions);
@@ -50,7 +46,7 @@ namespace ExceptionErrorCodeInjector
                 IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(commandLineOptions.CodePattern);
 
                 //Process
-                List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessRootTree(commandLineOptions, errorCodeProvider);
+                List<ExceptionErrorCodeRewriterStatistics> resultList = ProcessRootTree(commandLineOptions.RootDirectory, errorCodeProvider, commandLineOptions.IgnoredDirectories, commandLineOptions.BackupFiles, commandLineOptions.DryRun);
 
                 //Statistcs
                 if (commandLineOptions.OutputStatistics)
@@ -83,18 +79,18 @@ namespace ExceptionErrorCodeInjector
 
         #region Process
 
-        private static List<ExceptionErrorCodeRewriterStatistics> ProcessRootTree(CommandLineOptions commandLineOptions, IErrorCodeProvider errorCodeProvider)
+        private static List<ExceptionErrorCodeRewriterStatistics> ProcessRootTree(DirectoryInfo rootDirectoryInfo, IErrorCodeProvider errorCodeProvider, string[] ignoredDirectories, bool backupFiles, bool dryRun)
         {
             List<ExceptionErrorCodeRewriterStatistics> resultList = new();
 
             //create instante for roo directory
-            DirectoryInfo rootDirectoryInfo = new(commandLineOptions.RootDirectory.FullName);
-            ProcessDirectory(rootDirectoryInfo, commandLineOptions, errorCodeProvider, resultList);
+            //DirectoryInfo rootDirectoryInfo = new(rootDirectory.FullName);
+            ProcessDirectory(rootDirectoryInfo, rootDirectoryInfo, errorCodeProvider, ignoredDirectories, backupFiles, dryRun, resultList);
 
             return resultList;
         }
 
-        private static void ProcessDirectory(DirectoryInfo directoryInfo, CommandLineOptions commandLineOptions, IErrorCodeProvider errorCodeProvider, List<ExceptionErrorCodeRewriterStatistics> resultList)
+        private static void ProcessDirectory(DirectoryInfo directoryInfo, DirectoryInfo rootDirectoryInfo, IErrorCodeProvider errorCodeProvider, string[] ignoredDirectories, bool backupFiles, bool dryRun, List<ExceptionErrorCodeRewriterStatistics> resultList)
         {
             // 1. Processes all .cs files in the current Directory
             FileInfo[] fileInforray = directoryInfo.GetFiles("*.cs");
@@ -104,7 +100,7 @@ namespace ExceptionErrorCodeInjector
                 if (fileInfoItem.Name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                ExceptionErrorCodeRewriterStatistics statistics = ProcessFile(fileInfoItem, commandLineOptions, errorCodeProvider);
+                ExceptionErrorCodeRewriterStatistics statistics = ProcessFile(fileInfoItem, rootDirectoryInfo, errorCodeProvider, backupFiles, dryRun);
                 resultList.Add(statistics);
             }
 
@@ -113,18 +109,18 @@ namespace ExceptionErrorCodeInjector
             foreach (DirectoryInfo directoryInfoItem in DirectoryInfoArray)
             {
                 // 1. Ignore Directories
-                if (DirectoryEndsWithAny(directoryInfoItem.Name, commandLineOptions.IgnoredDirectories))
+                if (DirectoryEndsWithAny(directoryInfoItem.Name, ignoredDirectories))
                     continue;
 
                 // 2.Recursive call to sub Directory
-                ProcessDirectory(directoryInfoItem, commandLineOptions, errorCodeProvider, resultList);
+                ProcessDirectory(directoryInfoItem, rootDirectoryInfo, errorCodeProvider, ignoredDirectories, backupFiles, dryRun, resultList);
             }
         }
 
-        private static ExceptionErrorCodeRewriterStatistics ProcessFile(FileInfo fileInfo, CommandLineOptions commandLineOptions, IErrorCodeProvider errorCodeProvider)
+        private static ExceptionErrorCodeRewriterStatistics ProcessFile(FileInfo fileInfo, DirectoryInfo rootDirectoryInfo, IErrorCodeProvider errorCodeProvider, bool backupFiles, bool dryRun)
         {
             //1. First - Backup file 
-            if (commandLineOptions.BackupFiles)
+            if (backupFiles && !dryRun)
                 File.Copy(fileInfo.FullName, $"{fileInfo.FullName}.back", true);
 
             //2. read file
@@ -133,11 +129,10 @@ namespace ExceptionErrorCodeInjector
             //3. Process Source Code (CORE)
             string originalSourceCode = sourceCodeFileData.Content;
             ErrorCodeSyntaxRewriter rewriter = new(errorCodeProvider);
-            ExceptionErrorCodeRewriterResult result = rewriter.Process(fileInfo.FullName,
-                commandLineOptions.RootDirectory.FullName, originalSourceCode);
+            ExceptionErrorCodeRewriterResult result = rewriter.Process(fileInfo.FullName, rootDirectoryInfo.FullName, originalSourceCode);
 
             //4. Rewrite file with new content
-            if (result.HasChanges && !commandLineOptions.DryRun)
+            if (result.HasChanges && !dryRun)
             {
                 SourceCodeFileData newSourceCodeFileData = new(sourceCodeFileData.FileInfo, sourceCodeFileData.Encoding, result.ContentFiletResult);
                 RewriteSourceFile(newSourceCodeFileData);
@@ -148,6 +143,7 @@ namespace ExceptionErrorCodeInjector
 
         private static SourceCodeFileData ReadSourceFile(FileInfo fileInfo)
         {
+            // Without Detecting Encoding
             //string content = File.ReadAllText(fileInfo.FullName);
             //Console.WriteLine($"File uploaded successfully. Total characters: {content.Length}");
 
@@ -202,6 +198,7 @@ namespace ExceptionErrorCodeInjector
         {
             Console.WriteLine($"Root Folder to process : '{commandLineOptions.RootDirectory}'");
             Console.WriteLine($"Code Pattern to apply  : '{commandLineOptions.CodePattern}'");
+            Console.WriteLine($"Ignored Folders     y  : '{commandLineOptions.IgnoredDirectories}'");
             Console.WriteLine($"Back each file before  : '{commandLineOptions.BackupFiles}'");
             Console.WriteLine($"Back to zip file before: '{commandLineOptions.BackupZip}'");
             Console.WriteLine($"Back zip file name     : '{commandLineOptions.BackupZipFile}'");
@@ -246,13 +243,13 @@ namespace ExceptionErrorCodeInjector
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             };
 
-            // 1. Serializa diretamente para bytes UTF-8 (sem BOM) usando o Source Generator
+            // 1. Serializes directly to UTF-8 bytes (without BOM) using the Source Generator
             //byte[] utf8Bytes = JsonSerializer.SerializeToUtf8Bytes(statisticList, opcoes);
 
             string jsonString = JsonSerializer.Serialize(statisticList, options);
             File.WriteAllText(fileInfo.FullName, jsonString);
 
-            //2. 100% garantido sem BOM em qualquer versão do .NET:
+            //2. 100% guaranteed to be free of a BOM in any version of .NET:
             //File.WriteAllText("e:\\utilizador.json", jsonString, new System.Text.UTF8Encoding(false));
         }
 
