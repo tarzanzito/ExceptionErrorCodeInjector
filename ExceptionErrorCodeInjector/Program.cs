@@ -34,7 +34,6 @@ namespace ExceptionErrorCodeInjector
              AppInfo appInfo = AppInfoParser.Parse();
 
             Console.WriteLine($"{appInfo.AssemblyName} (v{appInfo.Version}), by {appInfo.Company}");
-            string ignoredDirecories = "bin, obj, .git, .vs";
 
             try
             {
@@ -45,7 +44,7 @@ namespace ExceptionErrorCodeInjector
 
                 //Zip backups
                 if (commandLineOptions.BackupZip)
-                    CreateZipFileBackup(commandLineOptions.RootDirectory, commandLineOptions.BackupZipFile, ignoredDirecories);
+                    CreateZipFileBackup(commandLineOptions.RootDirectory, commandLineOptions.BackupZipFile, commandLineOptions.IgnoredDirectories);
 
                 //ErrorCodeProvider
                 IErrorCodeProvider errorCodeProvider = new ErrorCodeRegexProvider(commandLineOptions.CodePattern);
@@ -218,7 +217,7 @@ namespace ExceptionErrorCodeInjector
             Console.WriteLine("");
         }
 
-        private static void CreateZipFileBackup(DirectoryInfo rootirectoryInfo, FileInfo? OutputfileInfo, string ignoredDirectories)
+        private static void CreateZipFileBackup(DirectoryInfo rootirectoryInfo, FileInfo? OutputfileInfo, string[] ignoredDirectories)
         {
             if (OutputfileInfo == null)
                 return;

@@ -15,14 +15,15 @@ namespace ExceptionErrorCodeInjector
 
         //VisualStudio C#: "bin, obj, .git, .vs"
 
-        public void Compress(DirectoryInfo projectFolder, FileInfo fileInfo, string ignoredDirectories)
+        public void Compress(DirectoryInfo projectFolder, FileInfo fileInfo, string[] ignoredDirectories)
         {
             _zipArchive?.Dispose();
 
             if (!projectFolder.Exists)
                 throw new DirectoryNotFoundException($"'ProjectFolder' folder not exist. [{projectFolder.FullName}]");
 
-            _ignoredDirectoriesArray = ignoredDirectories.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            //_ignoredDirectoriesArray = ignoredDirectories.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            _ignoredDirectoriesArray = ignoredDirectories;
 
             if (fileInfo.Exists)
                 fileInfo.Delete();
