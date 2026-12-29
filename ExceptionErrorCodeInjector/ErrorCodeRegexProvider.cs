@@ -95,18 +95,13 @@ namespace ExceptionErrorCodeInjector
                 throw new ArgumentException($"Argument: '{nameof(regexPattern)}' is null or empty.");
 
             //'^' and '$' must be removed for use in ParseQuantifier
-            _cleanPattern = PatternClean(regexPattern);
+            _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$');
 
-            //remove spaces after '^' and before '$'
-            //gerate codes with one space at end
-            //but valid without space at end
-            string trimmedPattern = PatternTrimAnchorWhitespace(regexPattern);
-
-            _regex = new Regex(trimmedPattern, RegexOptions.Compiled); //see Note-03
+            _regex = new Regex(regexPattern, RegexOptions.Compiled); //see Note-03
 
             CompileTokens();
         }
-
+        
         #endregion
 
         #region Public Methods
@@ -291,26 +286,6 @@ namespace ExceptionErrorCodeInjector
             return string.Concat(chars);
         }
 
-
-        private string PatternClean(string regexPattern)
-        {
-            return regexPattern.TrimStart('^').TrimEnd('$');
-        }
-
-        private string PatternTrimAnchorWhitespace(string regexPattern)
-        {
-            bool hasStart = regexPattern.StartsWith('^');
-            bool hasEnd = regexPattern.EndsWith('$');
-
-            string cleanPattern = PatternClean(regexPattern);
-
-            string trimmed = cleanPattern.Trim();
- 
-            
-            return $"{(hasStart ? "^" : "")}{trimmed}{(hasEnd ? "$" : "")}";
-        }
-
         #endregion
-
     }
 }
