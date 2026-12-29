@@ -27,26 +27,26 @@ namespace ExceptionErrorCodeInjector
      * --------------------------------------------------------------------------
      *
      *     
-     * Note-03 ON REGEX ANCHORS (^ and $)
+     * Note-03: REGEX ANCHORS (^ and $)
      * -------------------------------------------------------------------------
-     * 1. WITH ^ and $  ->  @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$"
+     * 1. WITH ^ and $  ->  ^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$
      *    Validates the ENTIRE string (exact match).
      *    - "[ERR-P7S5O]"        -> TRUE
      *    - "[ERR-P7S5O] error"  -> FALSE (contains extra text at the end)
      *    - "Log: [ERR-P7S5O]"   -> FALSE (contains extra text at the beginning)
      *
-     * 2. WITHOUT ^ and $  ->  @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]"
+     * 2. WITHOUT ^ and $  ->  [ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]
      *    Searches for the pattern ANYWHERE in the string (Contains).
      *    - "[ERR-P7S5O]"        -> TRUE
      *    - "[ERR-P7S5O] error"  -> TRUE
      *    - "Log: [ERR-P7S5O]"   -> TRUE
      *
-     * 3. WITH ^ ONLY  ->  @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]"
+     * 3. WITH ^ ONLY  ->  ^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]
      *    Requires the string to START with the pattern (StartsWith), but allows text afterward.
      *    - "[ERR-P7S5O] error"  -> TRUE
      *    - "Log: [ERR-P7S5O]"   -> FALSE
      *
-     * 4. WITH $ ONLY  ->  @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$"
+     * 4. WITH $ ONLY  ->  \[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$
      *    Requires the string to END with the pattern (EndsWith), but allows text beforehand. *    - "Log: [ERR-P7S5O]"   -> TRUE
      *    - "[ERR-P7S5O]"        -> TRUE
      *    - "[ERR-P7S5O] erro"   -> FALSE (does not end with the pattern)
@@ -84,6 +84,7 @@ namespace ExceptionErrorCodeInjector
         #endregion
 
         #region Public Properties
+
         #endregion
 
         #region Public Constructors
@@ -93,8 +94,13 @@ namespace ExceptionErrorCodeInjector
             if (string.IsNullOrEmpty(regexPattern))
                 throw new ArgumentException($"Argument: '{nameof(regexPattern)}' is null or empty.");
 
-            _cleanPattern = regexPattern.TrimStart('^').TrimEnd('$'); //must be removed for use in ParseQuantifier
-            _regex = new Regex(_cleanPattern, RegexOptions.Compiled); //see Note-03
+            //'^' and '$' must be removed for use in ParseQuantifier
+            _cleanPattern = PatternClean(regexPattern);
+
+            //remove spaces after '^' and before '$'
+            string trimmedPattern = PatternTrimAnchorWhitespace(regexPattern);
+
+            _regex = new Regex(trimmedPattern, RegexOptions.Compiled); //see Note-03
 
             CompileTokens();
         }
@@ -283,7 +289,24 @@ namespace ExceptionErrorCodeInjector
             return string.Concat(chars);
         }
 
+
+        private string PatternClean(string regexPattern)
+        {
+            return regexPattern.TrimStart('^').TrimEnd('$');
+        }
+
+        private string PatternTrimAnchorWhitespace(string regexPattern)
+        {
+            string cleanPattern = PatternClean(regexPattern);
+
+            string trimmed = regexPattern.Trim();
+            bool hasStart = trimmed.StartsWith('^');
+            bool hasEnd = trimmed.EndsWith('$');
+            
+            return $"{(hasStart ? "^" : "")}{cleanPattern}{(hasEnd ? "$" : "")}";
+        }
+
         #endregion
- 
+
     }
 }

@@ -17,8 +17,10 @@ namespace ExceptionErrorCodeInjector
     internal static class CommandLineParser
     {
         #region Constantes
-        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] $";
-        //or private const string DefaultErrorCodePattern = @"\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+
+        //Read "Note-03: REGEX ANCHORS (^ and $)" at ErrorCodeRegexProvider.cs
+        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
+        
         private const string DefaultIgnoredDirectoriesSuffixes = "bin, obj, .vs, .git";
 
         private const string HelpLongOption = "--help";
@@ -188,6 +190,10 @@ namespace ExceptionErrorCodeInjector
                         continue;
                     }
 
+                    //Help
+                    if (IsHelpOption(current))
+                        throw new HelpCommandLineParserException();
+
                     throw new ArgumentException($"Unknown argument: [{current}]");
                 }
 
@@ -217,8 +223,7 @@ namespace ExceptionErrorCodeInjector
 
         private static void ValidateRootDirectory(DirectoryInfo directoryInfo)
         {
-            if (directoryInfo == null)
-                throw new ArgumentNullException("'Root Folder' is null.");
+            ArgumentNullException.ThrowIfNull(directoryInfo);
 
             if (!directoryInfo.Exists)
                 throw new DirectoryNotFoundException($"Root Folder does not exist: [{directoryInfo.FullName}]");
