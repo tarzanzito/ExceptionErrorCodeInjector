@@ -98,6 +98,8 @@ namespace ExceptionErrorCodeInjector
             _cleanPattern = PatternClean(regexPattern);
 
             //remove spaces after '^' and before '$'
+            //gerate codes with one space at end
+            //but valid without space at end
             string trimmedPattern = PatternTrimAnchorWhitespace(regexPattern);
 
             _regex = new Regex(trimmedPattern, RegexOptions.Compiled); //see Note-03
@@ -297,13 +299,15 @@ namespace ExceptionErrorCodeInjector
 
         private string PatternTrimAnchorWhitespace(string regexPattern)
         {
+            bool hasStart = regexPattern.StartsWith('^');
+            bool hasEnd = regexPattern.EndsWith('$');
+
             string cleanPattern = PatternClean(regexPattern);
 
-            string trimmed = regexPattern.Trim();
-            bool hasStart = trimmed.StartsWith('^');
-            bool hasEnd = trimmed.EndsWith('$');
+            string trimmed = cleanPattern.Trim();
+ 
             
-            return $"{(hasStart ? "^" : "")}{cleanPattern}{(hasEnd ? "$" : "")}";
+            return $"{(hasStart ? "^" : "")}{trimmed}{(hasEnd ? "$" : "")}";
         }
 
         #endregion
