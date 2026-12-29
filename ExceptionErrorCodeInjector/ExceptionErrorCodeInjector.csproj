@@ -28,5 +28,9 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
 	</ItemGroup>
-
+	
+    <!--xUnit-->
+	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
+		<InternalsVisibleTo Include="ExceptionErrorCodeInjector.Tests" />
+	</ItemGroup>
 </Project>

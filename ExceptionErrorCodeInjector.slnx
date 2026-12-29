@@ -3,5 +3,6 @@
     <File Path="Compite.txt" />
     <File Path="README.md" />
   </Folder>
+  <Project Path="ExceptionErrorCodeInjector.Tests/ExceptionErrorCodeInjector.Tests.csproj" />
   <Project Path="ExceptionErrorCodeInjector/ExceptionErrorCodeInjector.csproj" />
 </Solution>
