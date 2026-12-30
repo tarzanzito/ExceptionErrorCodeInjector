@@ -76,9 +76,34 @@ You can configure this utility under **Build -> Events -> Pre-build event** in t
 - Solution: ExceptionErrorCodeInjector.sln
 - Project: ExceptionErrorCodeInjector.csproj
 - Root namespace: ExceptionErrorCodeInjector
+- Tests: ExceptionErrorCodeInjector.Tests.csproj
 
 ## Dependencies
 
 - Microsoft.CodeAnalysis.CSharp (Roslyn syntax parsing and rewriting)
 
+
+## My programming conditions
+
+Paradigm and Coding Conventions
+
+I refuse to write code following the functional paradigm simply because it is fashionable. It is an approach that offers no real advantage and, in my opinion, results in terrible code. I do not follow modern trends merely for the sake of appearances, nor without a solid, well-founded justification.
+This codebase reflects my specific choices (the Object-Oriented paradigm) and is not the result of a lack of knowledge or an inability to keep up with new features.
+
+As I often say:
+- If you want functional programming, use F# and stop turning C# into a complete mess of "spaghetti code".
+
+Operation: "Eliminate the functional paradigm and the bad ideas of Mads Torgersen" (and the group that likes it).
+
+* `var` — I have no interest in it.
+• `record` types — I have no interest in them.
+* Returning `Tuple`s — it’s a crime!!!
+• Expression-bodied properties / methods (`=>`) — I have no interest in them.
+• LINQ — I have no interest in it (or very rarely).
+• Lambda functions — I have no interest in them (or very rarely).
+• Anonymous methods — I have no interest in them (or very rarely).
+* A class is an object, not merely a model.
+* I use private fields, avoiding the paranoia of methods overloaded with parameters, a practice often driven by the "pure functions" narrative.
+* An object validates itself, rather than relying on third parties to perform validation.
+* etc., etc., etc....
 
