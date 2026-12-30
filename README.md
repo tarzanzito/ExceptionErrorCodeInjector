@@ -9,6 +9,37 @@ C# utility that recursively scans *.cs files from a given root folder and prepen
 - Locates throw new ...Exception(...) statements and throw expressions (such as x ?? throw new ...).
 - Injects a unique error code at the beginning of each exception message so runtime errors can be traced directly back to their exact source location.
 
+## What It Does
+
+- Walks through all subdirectories starting from a specified root folder.
+- Processes every `*.cs` source file it finds.
+- Locates `throw new ...Exception(...)` statements and throw expressions (such as `x ?? throw new ...`).
+- Injects a unique error code at the beginning of each exception message so runtime errors can be traced directly back to their exact source location.
+
+## Example
+
+### Before
+
+```csharp
+1. throw new("Message");
+2. throw new Exception("Message");
+3. throw new Exception("Message", ex);
+4. throw new ArgumentNullException(nameof(user), "User cannot be null.");
+5. string name = user.Name ?? throw new InvalidOperationException("Missing user name.");
+6. throw new Exception( FunctionX() , ex);
+```
+
+### After
+
+```csharp
+1. throw new("[ERR-A1B2C] Message");
+2. throw new Exception("[ERR-X5D2A] Message");
+3. throw new Exception("[ERR-C5P2X] Message", ex);
+4. throw new ArgumentNullException(nameof(user), "[ERR-E7J7Y] User cannot be null.");
+5. string name = user.Name ?? throw new InvalidOperationException("[ERR-H9X1A] Missing user name.");
+6. throw new Exception("[ERR-S2U9K] " + FunctionX() , ex);
+```
+
 ## Core
 
 1. **ErrorCodeSyntaxRewriter**
@@ -61,16 +92,6 @@ You can configure this utility under **Build -> Events -> Pre-build event** in t
 
 - Optional flag (for example, --dry-run) to inspect which files and exception messages would change without modifying any *.cs files, writing only a final summary file with statistics.
 
-## Example
-
-**Before:**
-
-    throw new InvalidOperationException("Order cannot be processed.");
-
-**After:**
-
-    throw new InvalidOperationException("[ERR-A1B2C] Order cannot be processed.");
-
 ## Project Structure
 
 - Solution: ExceptionErrorCodeInjector.sln
@@ -96,11 +117,11 @@ As I often say:
 Operation: "Eliminate the functional paradigm and the bad ideas of Mads Torgersen" (and the group that likes it).
 
 * `var` — I have no interest in it.
-• `record` types — I have no interest in them.
+* `record` types — I have no interest in them.
 * Returning `Tuple`s — it’s a crime!!!
-• Expression-bodied properties / methods (`=>`) — I have no interest in them.
-• LINQ — I have no interest in it (or very rarely).
-• Lambda functions — I have no interest in them (or very rarely).
+* Expression-bodied properties / methods (`=>`) — I have no interest in them.
+* LINQ — I have no interest in it (or very rarely).
+* Lambda functions — I have no interest in them (or very rarely).
 • Anonymous methods — I have no interest in them (or very rarely).
 * A class is an object, not merely a model.
 * I use private fields, avoiding the paranoia of methods overloaded with parameters, a practice often driven by the "pure functions" narrative.
