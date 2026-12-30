@@ -8,7 +8,7 @@ namespace ExceptionErrorCodeInjector
 
     internal sealed class ExceptionErrorCodeRewriterStatistics
     {
-        #region Public Fields
+        #region Public Properties
 
         public string ShortFileName { get; init; }
         public string FullFileName { get; init; }

@@ -1,18 +1,19 @@
-using System;
 using System.IO;
 using System.Text;
 
 namespace ExceptionErrorCodeInjector
 {
-    //Operation: "clean up the 'functional paradigm' and the bad ideas of 'Mads Torgersen'"
-    //record: I'm not interested
-    //expression-bodied property '=>': I'm not interested
-
     internal sealed class SourceCodeFileData
     {
+        #region Public Properties
+
         public FileInfo FileInfo { get; init; }
         public Encoding Encoding { get; init; }
         public string Content { get; init; }
+
+        #endregion
+
+        #region Public Constructors
 
         public SourceCodeFileData(FileInfo fileInfo, Encoding encoding, string content)
         {
@@ -20,5 +21,7 @@ namespace ExceptionErrorCodeInjector
             Encoding = encoding;
             Content = content;
         }
+
+        #endregion
     }
 }

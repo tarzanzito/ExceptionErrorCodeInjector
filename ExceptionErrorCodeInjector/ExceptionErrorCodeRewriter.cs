@@ -4,6 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.IO;
 
+//Negotiated with Gemini AI
+
 namespace ExceptionErrorCodeInjector
 {
     internal sealed class ErrorCodeSyntaxRewriter : CSharpSyntaxRewriter
@@ -30,7 +32,7 @@ namespace ExceptionErrorCodeInjector
 
         #endregion
 
-        #region Constructors
+        #region Public Constructors
 
         public ErrorCodeSyntaxRewriter(IErrorCodeProvider errorCodeProvider)
         {

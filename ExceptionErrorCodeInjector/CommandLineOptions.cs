@@ -9,6 +9,8 @@ namespace ExceptionErrorCodeInjector
 
     internal sealed class CommandLineOptions
     {
+        #region Public Properties
+
         public DirectoryInfo RootDirectory { get; init; }
         public string CodePattern { get; init; }
         public string[] IgnoredDirectories { get; init; }
@@ -27,14 +29,13 @@ namespace ExceptionErrorCodeInjector
         public FileInfo? StatisticsFile { get; init; }
         public bool DryRun { get; init; }
 
-        public CommandLineOptions(
-            DirectoryInfo rootDirectory,
-            string codePattern,
-            string[] ignoredDirectories,
-            bool backupFiles,
-            FileInfo? backupZipFile,
-            FileInfo? statisticsFile,
-            bool dryRun)
+        #endregion
+        
+        #region Constructors
+        
+        public CommandLineOptions(DirectoryInfo rootDirectory, string codePattern,
+            string[] ignoredDirectories, bool backupFiles, FileInfo? backupZipFile,
+            FileInfo? statisticsFile, bool dryRun)
         {
             RootDirectory = rootDirectory;
             CodePattern = codePattern;
@@ -44,5 +45,8 @@ namespace ExceptionErrorCodeInjector
             StatisticsFile = statisticsFile;
             DryRun = dryRun;
         }
+
+        #endregion
+
     }
 }

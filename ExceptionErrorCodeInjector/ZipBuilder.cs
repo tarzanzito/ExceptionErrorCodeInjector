@@ -7,13 +7,19 @@ namespace ExceptionErrorCodeInjector
 {
     internal class ZipBuilder : IDisposable
     {
+        #region Private Fields
+
         private string? _rootDir;
         private string? _ZipFileName;
         private ZipArchive? _zipArchive;
         private bool _disposed = false;
         private string[]? _ignoredDirectoriesArray;
 
+        #endregion
+
         //VisualStudio C#: "bin, obj, .git, .vs"
+
+        #region Public Methods
 
         public void Compress(DirectoryInfo projectFolder, FileInfo fileInfo, string[] ignoredDirectories)
         {
@@ -34,6 +40,23 @@ namespace ExceptionErrorCodeInjector
 
             AddDirectory(_rootDir);
         }
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                if (_zipArchive != null)
+                {
+                    _zipArchive.Dispose();
+                    _zipArchive = null;
+                }
+                _disposed = true;
+            }
+        }
+
+        #endregion
+
+        #region Private Methods
 
         private void AddDirectory(string currentDir)
         {
@@ -72,18 +95,7 @@ namespace ExceptionErrorCodeInjector
 
             return false;
         }
-        
-        public void Dispose()
-        {
-            if (!_disposed)
-            {
-                if (_zipArchive != null)
-                {
-                    _zipArchive.Dispose();
-                    _zipArchive = null;
-                }
-                _disposed = true;
-            }
-        }
+
+        #endregion
     }
 }

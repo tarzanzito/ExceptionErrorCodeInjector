@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 
-//This class and its methods were requested via AI and finalized with personal updates...
+//Negotiated with Gemini AI
+
 //Programming without a "functional paradigm" (and 'prop drilling' / "intermediary" parameters).
 //Architectural decision: Accessing fields. (*versus* passing parameters in private methods)
 

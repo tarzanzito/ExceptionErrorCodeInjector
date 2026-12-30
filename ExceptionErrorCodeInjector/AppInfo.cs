@@ -1,20 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-
-namespace ExceptionErrorCodeInjector
+﻿namespace ExceptionErrorCodeInjector
 {
-    internal sealed class AppInfo
+     internal sealed class AppInfo
     {
+        #region Public Properties
+
         public string AssemblyName { get; init; }
         public string ExecutableName { get; init; }
         public string Version { get; init; }
         public string Company { get; init; }
         public string Authors { get; init; }
         public string Product { get; init; }
+
+        #endregion
+
+        #region Public Constructors
 
         public AppInfo(string assemblyName, string executableName, string version, string company, string authors, string product)
         {
@@ -25,6 +24,8 @@ namespace ExceptionErrorCodeInjector
             Authors = authors;
             Product = product;
         }
+
+        #endregion
     }
 }
 

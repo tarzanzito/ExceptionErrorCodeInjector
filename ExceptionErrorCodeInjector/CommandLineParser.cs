@@ -10,15 +10,19 @@ namespace ExceptionErrorCodeInjector
 {
     //Negotiated with Gemini AI
 
+    #region Exceptions class
+
     internal sealed class UsageCommandLineParserException(Exception inner) : Exception(inner.Message, inner);
 
     internal sealed class HelpCommandLineParserException() : Exception("Help was requested.");
+    
+    #endregion
 
     internal static class CommandLineParser
     {
         #region Constantes
 
-        //Read "Note-03: REGEX ANCHORS (^ and $)" at ErrorCodeRegexProvider.cs
+        //Read Note-03: REGEX ANCHORS (^ and $)" at ErrorCodeRegexProvider.cs
         private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]-";
         
         private const string DefaultIgnoredDirectoriesSuffixes = "bin, obj, .vs, .git";

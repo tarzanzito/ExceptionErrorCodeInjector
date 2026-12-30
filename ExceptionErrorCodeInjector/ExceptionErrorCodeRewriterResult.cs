@@ -8,7 +8,7 @@ namespace ExceptionErrorCodeInjector
 
     internal sealed class ExceptionErrorCodeRewriterResult
     {
-        #region Public Fields
+        #region Public Properties
 
         public ExceptionErrorCodeRewriterStatistics Statistics { get; init; }
         public string ContentFiletResult { get; init; }

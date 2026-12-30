@@ -10,7 +10,7 @@ namespace ExceptionErrorCodeInjector
 
     internal sealed class ExceptionErrorCodeRewriterStatisticElement
     {
-        #region Public Fields
+        #region Public Properties
 
         public string ExpressionTextParent { get; init; }
         public bool Updated { get; init; }
