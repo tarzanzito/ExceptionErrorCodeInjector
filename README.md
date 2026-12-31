@@ -116,15 +116,16 @@ As I often say:
 
 Operation: "Eliminate the functional paradigm and the bad ideas of Mads Torgersen" (and the group that likes it).
 
-* `var` — I have no interest in it.
-* `record` types — I have no interest in them.
-* Returning `Tuple`s — it’s a crime!!!
+* `var` — I have no interest in it. (or very rarely)
+* `record` types — I have no interest in them. (or very rarely)
+* Returning `Tuple` — it’s a crime!!!
 * Expression-bodied properties / methods (`=>`) — I have no interest in them.
 * LINQ — I have no interest in it (or very rarely).
 * Lambda functions — I have no interest in them (or very rarely).
-• Anonymous methods — I have no interest in them (or very rarely).
+* Anonymous methods — I have no interest in them (or very rarely).
 * A class is an object, not merely a model.
 * I use private fields, avoiding the paranoia of methods overloaded with parameters, a practice often driven by the "pure functions" narrative.
 * An object validates itself, rather than relying on third parties to perform validation.
-* etc., etc., etc....
+* Primitive Constructor -  I have no interest in them (or very rarely).
+
 

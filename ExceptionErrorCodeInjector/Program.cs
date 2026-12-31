@@ -23,7 +23,7 @@ namespace ExceptionErrorCodeInjector
 
         public static int Main(string[] args)
         {
-            AppInfo appInfo = AppInfoParser.Parse();
+            AppInfo appInfo = AppInfo.GetInstance();
 
             Console.WriteLine($"{appInfo.AssemblyName} (v{appInfo.Version}), by {appInfo.Company}");
 
