@@ -5,13 +5,6 @@ C# utility that recursively scans *.cs files from a given root folder and prepen
 ## What It Does
 
 - Walks through all subdirectories starting from a specified root folder.
-- Processes every *.cs source file it finds.
-- Locates throw new ...Exception(...) statements and throw expressions (such as x ?? throw new ...).
-- Injects a unique error code at the beginning of each exception message so runtime errors can be traced directly back to their exact source location.
-
-## What It Does
-
-- Walks through all subdirectories starting from a specified root folder.
 - Processes every `*.cs` source file it finds.
 - Locates `throw new ...Exception(...)` statements and throw expressions (such as `x ?? throw new ...`).
 - Injects a unique error code at the beginning of each exception message so runtime errors can be traced directly back to their exact source location.
