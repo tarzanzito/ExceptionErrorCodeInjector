@@ -99,7 +99,7 @@ You can configure this utility under **Build -> Events -> Pre-build event** in t
 ## Note about `IsMatch` in Regex
 
 <details>
-<summary><strong>Regex Anchors (<code>^</code> and <code>$</code>)</strong></summary>
+<summary><strong>Regex Anchors (Begin with: <code>^</code> and End with: <code>$</code>)</strong></summary>
 
 <br>
 
