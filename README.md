@@ -96,11 +96,10 @@ You can configure this utility under **Build -> Events -> Pre-build event** in t
 
 - Microsoft.CodeAnalysis.CSharp (Roslyn syntax parsing and rewriting)
 
-
-## Notes About `IsMatch` in Regex (System.Text.RegularExpressions)
+## Note about `IsMatch` in Regex
 
 <details>
-<summary><strong>Regex Anchors (<code>^</code> and <code>$</code>) — <code>ErrorCodeRegexProvider</code></strong></summary>
+<summary><strong>Regex Anchors (<code>^</code> and <code>$</code>)</strong></summary>
 
 <br>
 
