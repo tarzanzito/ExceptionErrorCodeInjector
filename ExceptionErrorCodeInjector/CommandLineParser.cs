@@ -220,6 +220,7 @@ namespace ExceptionErrorCodeInjector
         {
             ValidateRootDirectory(commandLineOptions.RootDirectory);
             ValidateCodePattern(commandLineOptions.CodePattern);
+            ValidateIgnoredDirectories(commandLineOptions.IgnoredDirectories);
             ValidateBackupZipFile(commandLineOptions.BackupZipFile);
             ValidateStatisticsFile(commandLineOptions.StatisticsFile);
             ValidateDryRun(commandLineOptions.DryRun, commandLineOptions.StatisticsFile);
@@ -265,6 +266,11 @@ namespace ExceptionErrorCodeInjector
         private static void ValidateCodePattern(string codePattern)
         {
             _ = new Regex(codePattern); //throw exceptions
+        }
+
+        private static void ValidateIgnoredDirectories(string[] ignoredDirectories)
+        {
+            ArgumentNullException.ThrowIfNull(ignoredDirectories);
         }
 
         private static string ResolveCodePattern(string? codePattern)
