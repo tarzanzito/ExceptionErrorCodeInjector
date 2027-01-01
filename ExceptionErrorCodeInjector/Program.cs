@@ -51,12 +51,12 @@ namespace ExceptionErrorCodeInjector
             }
             catch (HelpCommandLineParserException)
             {
-                CommandLineParser.PrintHelp(appInfo.ExecutableName);
+                CommandLineOptions.PrintHelp(appInfo.ExecutableName);
                 return 0;
             }
             catch (UsageCommandLineParserException ex)
             {
-                CommandLineParser.PrintUsage(appInfo.ExecutableName);
+                CommandLineOptions.PrintUsage(appInfo.ExecutableName);
                 Console.WriteLine($"Error: {ex.Message}\n");
                 return 1;
             }
@@ -185,7 +185,7 @@ namespace ExceptionErrorCodeInjector
 
         private static CommandLineOptions ReadCommandLine(string[] args)
         {
-            CommandLineOptions options = CommandLineParser.Parse(args);
+            CommandLineOptions options = CommandLineOptions.GetInstance(args);
 
             return options;
         }
