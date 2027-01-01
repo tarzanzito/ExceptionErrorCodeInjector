@@ -9,7 +9,7 @@ C# utility that recursively scans *.cs files from a given root folder and prepen
 - Locates `throw new ...Exception(...)` statements and throw expressions (such as `x ?? throw new ...`).
 - Injects a unique error code at the beginning of each exception message so runtime errors can be traced directly back to their exact source location.
 
-## Example
+## Examples
 
 ### Before
 
@@ -95,6 +95,27 @@ You can configure this utility under **Build -> Events -> Pre-build event** in t
 ## Dependencies
 
 - Microsoft.CodeAnalysis.CSharp (Roslyn syntax parsing and rewriting)
+
+
+## Notes About `IsMatch` in Regex (System.Text.RegularExpressions)
+
+<details>
+<summary><strong>Regex Anchors (<code>^</code> and <code>$</code>) — <code>ErrorCodeRegexProvider</code></strong></summary>
+
+<br>
+
+Used in `ErrorCodeRegexProvider`, anchors control **where** in the string a pattern must match rather than matching characters themselves.
+
+| Anchors | Pattern | Behavior | `"[ERR-P7S5O]"` | `"[ERR-P7S5O] error"` | `"Log: [ERR-P7S5O]"` |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| `^` and `$` | `^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$` | Exact match (entire string) | ✅ | ❌ | ❌ |
+| None | `\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]` | Contains (anywhere in string) | ✅ | ✅ | ✅ |
+| `^` only | `^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]` | Starts with pattern | ✅ | ✅ | ❌ |
+| `$` only | `\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]$` | Ends with pattern | ✅ | ❌ | ✅ |
+
+> **Tip:** Both `[` and `]` have special meaning in regex (character classes), so escape them with a backslash (`\[` and `\]`) when matching literal brackets.
+
+</details>
 
 
 ## My programming conditions

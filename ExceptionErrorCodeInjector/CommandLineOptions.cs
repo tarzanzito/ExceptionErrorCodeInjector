@@ -1,7 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.IO.Compression;
-using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace ExceptionErrorCodeInjector
@@ -19,7 +17,7 @@ namespace ExceptionErrorCodeInjector
         #region Constantes
 
         //Read Note-03: REGEX ANCHORS (^ and $)" at ErrorCodeRegexProvider.cs
-        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\]-";
+        private const string DefaultErrorCodePattern = @"^\[ERR-[A-Z][0-9][A-Z][0-9][A-Z]\] ";
         private const string DefaultIgnoredDirectoriesSuffixes = "bin, obj, .vs, .git";
 
         private const string HelpLongOption = "--help";
